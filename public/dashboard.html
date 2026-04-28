@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bãi Xe Thông Minh - Nhóm 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: { brand: { 500: '#3b82f6', 600: '#2563eb', 900: '#1e3a8a' } }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-item.active { background-color: #eff6ff; color: #2563eb; border-right: 4px solid #2563eb; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .payment-tab.active { background-color: #eff6ff; color: #2563eb; }
+        .payment-content { display: none; }
+        .payment-content.active { display: block; }
+        .parking-tab.active { background-color: #eff6ff; color: #2563eb; }
+        .parking-content { display: none; }
+        .parking-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col sticky top-0 h-screen shadow-sm">
+        <div class="p-8 flex items-center gap-3 text-brand-600 border-b border-slate-50">
+            <i class="fa-solid fa-square-parking text-4xl"></i>
+            <span class="font-black text-2xl tracking-tighter text-slate-800">SmartPark</span>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-6 px-4 space-y-1" id="sidebar-nav">
+            <!-- Menu items will be dynamically added based on role -->
+        </nav>
+
+        <div class="p-6 border-t border-slate-50">
+            <button onclick="logout()" class="w-full flex items-center justify-center gap-2 py-4 text-red-500 hover:bg-red-50 rounded-2xl font-bold transition-all uppercase text-xs tracking-widest">
+                <i class="fa-solid fa-power-off"></i> Đăng xuất
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col max-h-screen overflow-y-auto">
+        <header class="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 px-8 flex items-center justify-between">
+            <div id="section-title" class="text-xl font-bold text-slate-800">Quản lý xe ra vào</div>
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-sm font-bold text-slate-800" id="admin-name">Admin Nhóm 6</p>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest" id="admin-role">Quản trị viên</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 shadow-sm">
+                    <i class="fa-solid fa-user-shield text-xl"></i>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8">
+            <section id="vehicles" class="section active">
+                <div class="flex justify-between items-center mb-8">
+                    <div class="relative w-96">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="vehicle-search" onkeyup="loadVehicles()" placeholder="Tìm biển số xe..." class="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all">
+                    </div>
+                    <button onclick="addVehicle()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-2xl flex items-center gap-2 shadow-lg shadow-brand-600/20 transition-all">
+                        <i class="fa-solid fa-plus"></i> Cho xe vào bãi
+                    </button>
+                </div>
+                <div class="bg-white rounded-[2rem] border border-slate-200 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50/50">
+                            <tr>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">STT</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Biển số</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Loại xe</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Giờ vào</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicle-list" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="parking-management" class="section">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-2xl font-bold">Quản lý bãi xe</h2>
+                    <button onclick="addParkingLot()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-2xl flex items-center gap-2 shadow-lg shadow-brand-600/20 transition-all">
+                        <i class="fa-solid fa-plus"></i> Thêm bãi xe
+                    </button>
+                </div>
+                <div id="parking-management-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
+
+            <section id="parking-lots" class="section">
+                <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden">
+                    <div class="border-b border-slate-200">
+                        <nav class="flex">
+                            <button onclick="showParkingTab('view')" id="view-tab" class="parking-tab active flex-1 py-4 px-6 text-center font-bold text-brand-600 border-b-2 border-brand-600">Xem chỗ giữ xe</button>
+                            <button onclick="showParkingTab('book')" id="book-tab" class="parking-tab flex-1 py-4 px-6 text-center font-bold text-slate-500">Đặt chỗ</button>
+                        </nav>
+                    </div>
+
+                    <div id="view-parking" class="parking-content active p-6">
+                        <h3 class="text-xl font-bold mb-6">Danh sách bãi đỗ có sẵn</h3>
+                        <div id="parking-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    </div>
+
+                    <div id="book-parking" class="parking-content p-6">
+                        <h3 class="text-xl font-bold mb-6">Đặt chỗ giữ xe</h3>
+                        <div id="booking-form" class="max-w-2xl mx-auto">
+                            <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 mb-6">
+                                <h4 class="font-bold text-lg mb-4">Chọn bãi đỗ</h4>
+                                <select id="booking-parking-lot" onchange="updateBookingForm()" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all mb-4">
+                                    <option value="">Chọn bãi đỗ...</option>
+                                </select>
+
+                                <div id="parking-details" class="hidden">
+                                    <div class="grid grid-cols-2 gap-4 mb-4">
+                                        <div class="bg-white p-3 rounded-lg border">
+                                            <p class="text-xs text-slate-500">Còn trống</p>
+                                            <p class="font-bold text-brand-600" id="available-spots">-</p>
+                                        </div>
+                                        <div class="bg-white p-3 rounded-lg border">
+                                            <p class="text-xs text-slate-500">Giá/giờ</p>
+                                            <p class="font-bold text-green-600" id="price-per-hour">-</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="booking-details" class="hidden bg-slate-50 p-6 rounded-2xl border border-slate-200 mb-6">
+                                <h4 class="font-bold text-lg mb-4">Thông tin đặt chỗ</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label class="block text-sm font-bold text-slate-700 mb-2">Số lượng chỗ</label>
+                                        <input type="number" id="booking-spots" min="1" max="10" value="1" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-slate-700 mb-2">Thời gian vào</label>
+                                        <input type="datetime-local" id="booking-entry-time" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label class="block text-sm font-bold text-slate-700 mb-2">Thời gian ra</label>
+                                        <input type="datetime-local" id="booking-exit-time" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-slate-700 mb-2">Tổng tiền dự tính</label>
+                                        <div class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white">
+                                            <p class="font-bold text-green-600 text-lg" id="total-amount">0đ</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="submitBooking()" id="submit-booking-btn" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-4 rounded-xl transition-all text-lg hidden">
+                                <i class="fa-solid fa-calendar-check mr-2"></i> Xác nhận đặt chỗ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="bookings" class="section">
+                <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                    <h2 class="text-2xl font-bold mb-6">Lịch sử đặt chỗ trực tuyến</h2>
+                    <table class="w-full text-left">
+                        <thead class="border-b">
+                            <tr>
+                                <th class="pb-4">Khách hàng</th>
+                                <th class="pb-4">Bãi đỗ</th>
+                                <th class="pb-4">Thời gian</th>
+                                <th class="pb-4">Trạng thái</th>
+                                <th class="pb-4">Thanh toán</th>
+                            </tr>
+                        </thead>
+                        <tbody id="booking-list" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="services" class="section">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="service-list"></div>
+            </section>
+
+            <section id="search" class="section">
+                <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                    <h2 class="text-2xl font-bold mb-2">Tìm kiếm bãi đỗ</h2>
+                    <p class="text-sm text-slate-400 mb-6">Tìm theo tên, địa chỉ hoặc lọc theo mức giá</p>
+
+                    <!-- Bộ lọc tìm kiếm -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input id="searchName" type="text" placeholder="Tên bãi xe..."
+                                   oninput="debouncedSearch()"
+                                   class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-sm">
+                        </div>
+                        <div class="relative">
+                            <i class="fa-solid fa-location-dot absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input id="searchAddress" type="text" placeholder="Địa chỉ..."
+                                   oninput="debouncedSearch()"
+                                   class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-sm">
+                        </div>
+                        <div class="relative">
+                            <i class="fa-solid fa-tag absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input id="searchPrice" type="number" min="0" placeholder="Giá tối đa (VNĐ/h)"
+                                   oninput="debouncedSearch()"
+                                   class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Actions row -->
+                    <div class="flex items-center justify-between mb-6">
+                        <p id="search-count" class="text-xs text-slate-400"></p>
+                        <button onclick="clearSearch()" class="text-xs text-slate-400 hover:text-red-500 font-semibold transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-xmark"></i> Xóa bộ lọc
+                        </button>
+                    </div>
+
+                    <!-- Kết quả -->
+                    <div id="searchResults" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+            </section>
+
+
+            <section id="rate-services" class="section">
+                <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold" id="rate-section-title">Đánh giá dịch vụ</h2>
+                            <p class="text-sm text-slate-400 mt-1" id="rate-section-sub"></p>
+                        </div>
+                        <button onclick="loadRateServices()" class="flex items-center gap-2 text-sm text-brand-600 hover:text-brand-700 font-semibold transition-all">
+                            <i class="fa-solid fa-rotate-right"></i> Làm mới
+                        </button>
+                    </div>
+                    <div id="rate-service-list" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                </div>
+            </section>
+
+            <section id="reports" class="section">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-2xl font-bold">Danh sách báo cáo hư hại xe</h2>
+                    <button onclick="addReport()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Báo cáo hư hại xe
+                    </button>
+                </div>
+                <div id="report-list" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </section>
+
+            <section id="payments" class="section">
+                <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden">
+                    <div class="border-b border-slate-200">
+                        <nav class="flex">
+                            <button onclick="showPaymentTab('pending')" id="pending-tab" class="payment-tab active flex-1 py-4 px-6 text-center font-bold text-brand-600 border-b-2 border-brand-600">Thanh toán</button>
+                            <button onclick="showPaymentTab('history')" id="history-tab" class="payment-tab flex-1 py-4 px-6 text-center font-bold text-slate-500">Lịch sử thanh toán</button>
+                        </nav>
+                    </div>
+
+                    <div id="pending-payments" class="payment-content active p-6">
+                        <h3 class="text-xl font-bold mb-6">Các booking chưa thanh toán</h3>
+                        <div id="pending-payment-list" class="space-y-4"></div>
+                    </div>
+
+                    <div id="history-payments" class="payment-content p-6">
+                        <h3 class="text-xl font-bold mb-6">Lịch sử thanh toán</h3>
+                        <div id="payment-history-list" class="space-y-4"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="accounts" class="section">
+                <div class="bg-white rounded-[2rem] border border-slate-200 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50/50">
+                            <tr>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Tên đăng nhập</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Số điện thoại</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Vai trò</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Trạng thái</th>
+                                <th class="p-6 text-xs font-black uppercase text-slate-400 tracking-widest">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="account-list" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="stats" class="section">
+                <!-- Thẻ tóm tắt -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl border-b-4 border-brand-600 shadow-sm text-center">
+                        <p class="text-slate-400 font-bold uppercase text-xs mb-1">Tổng doanh thu</p>
+                        <h3 class="text-3xl font-black text-slate-800" id="stat-revenue">0đ</h3>
+                        <p class="text-xs text-slate-400 mt-1">Từ các booking đã thanh toán</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border-b-4 border-emerald-500 shadow-sm text-center">
+                        <p class="text-slate-400 font-bold uppercase text-xs mb-1">Số lượt đặt chỗ</p>
+                        <h3 class="text-3xl font-black text-slate-800" id="stat-count">0</h3>
+                        <p class="text-xs text-slate-400 mt-1">Booking đã hoàn tất thanh toán</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border-b-4 border-purple-500 shadow-sm text-center">
+                        <p class="text-slate-400 font-bold uppercase text-xs mb-1">Doanh thu TB/lượt</p>
+                        <h3 class="text-3xl font-black text-slate-800" id="stat-avg">0đ</h3>
+                        <p class="text-xs text-slate-400 mt-1">Trung bình mỗi booking</p>
+                    </div>
+                </div>
+
+                <!-- Biểu đồ doanh thu -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Biểu đồ doanh thu theo tháng</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">6 tháng gần nhất (booking đã thanh toán)</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-500">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-brand-600 inline-block"></span> Doanh thu</span>
+                        </div>
+                    </div>
+                    <canvas id="revenue-chart" height="220"></canvas>
+                </div>
+
+                <!-- Chú thích -->
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6">
+                    <h4 class="font-bold text-amber-800 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info"></i> Chú thích
+                    </h4>
+                    <ul class="text-sm text-amber-700 space-y-1 list-disc list-inside">
+                        <li>Doanh thu chỉ tính từ các booking có trạng thái <strong>Đã thanh toán</strong></li>
+                        <li>Biểu đồ hiển thị <strong>6 tháng gần nhất</strong> tính từ thời điểm hiện tại</li>
+                        <li>Tháng không có giao dịch sẽ hiển thị giá trị <strong>0</strong></li>
+                        <li>Số liệu được cập nhật <strong>theo thời gian thực</strong> mỗi khi truy cập trang</li>
+                    </ul>
+                </div>
+
+                <!-- Xuất PDF -->
+                <button onclick="window.print()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-export text-lg"></i> Xuất báo cáo PDF
+                </button>
+            </section>
+            
+            </div>
+    </main>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
+    <script>
+        let currentUser = null;
+        let role = null;
+        let currentBookingId = null;
+        let currentServiceId = null;
+        let isServicePayment = false;
+
+        // ===== TOAST NOTIFICATION =====
+        function showToast(message, type = 'success', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            const id = 'toast-' + Date.now();
+
+            const icons = {
+                success: '<i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>',
+                error:   '<i class="fa-solid fa-circle-xmark text-red-400 text-lg"></i>',
+                info:    '<i class="fa-solid fa-circle-info text-blue-400 text-lg"></i>',
+                warning: '<i class="fa-solid fa-triangle-exclamation text-amber-400 text-lg"></i>'
+            };
+            const borders = {
+                success: 'border-l-emerald-400',
+                error:   'border-l-red-400',
+                info:    'border-l-blue-400',
+                warning: 'border-l-amber-400'
+            };
+
+            const toast = document.createElement('div');
+            toast.id = id;
+            toast.className = `pointer-events-auto flex items-center gap-3 bg-white border border-slate-200 border-l-4 ${borders[type] || borders.success} rounded-2xl shadow-xl px-5 py-4 min-w-[280px] max-w-[360px]`;
+            toast.style.cssText = 'opacity:0; transform:translateX(120%); transition:all 0.35s cubic-bezier(.22,1,.36,1);';
+            toast.innerHTML = `
+                ${icons[type] || icons.success}
+                <p class="flex-1 text-sm font-semibold text-slate-700">${message}</p>
+                <button onclick="document.getElementById('${id}').remove()" class="text-slate-300 hover:text-slate-500 text-lg leading-none">&times;</button>
+            `;
+
+            container.appendChild(toast);
+
+            // Trigger slide-in
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    toast.style.opacity = '1';
+                    toast.style.transform = 'translateX(0)';
+                });
+            });
+
+            // Auto remove
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(120%)';
+                setTimeout(() => toast.remove(), 350);
+            }, duration);
+        }
+
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = '/login.html';
+
+        // LẤY THÔNG TIN USER VÀ TẠO MENU ĐỘNG
+        async function fetchUserInfo() {
+            const res = await fetch('/api/user', { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.ok) {
+                currentUser = await res.json();
+                role = currentUser.role; // Set global role variable
+                document.getElementById('admin-name').innerText = currentUser.username;
+                document.getElementById('admin-role').innerText = getRoleDisplay(currentUser.role);
+                buildSidebar(currentUser.role);
+            } else {
+                logout();
+            }
+        }
+
+        function getRoleDisplay(role) {
+            switch(role) {
+                case 'admin': return 'Quản trị viên';
+                case 'owner': return 'Chủ bãi xe';
+                case 'customer': return 'Khách hàng';
+                default: return 'Người dùng';
+            }
+        }
+
+        function buildSidebar(role) {
+            const nav = document.getElementById('sidebar-nav');
+            let menuItems = [];
+
+            if (role === 'admin') {
+                menuItems = [
+                    { id: 'parking-management', icon: 'fa-warehouse', text: 'Quản lý bãi xe' },
+                    { id: 'stats', icon: 'fa-chart-pie', text: 'Thống kê doanh thu' },
+                    { id: 'accounts', icon: 'fa-user-gear', text: 'Quản lý tài khoản' }
+                ];
+            } else if (role === 'owner') {
+                menuItems = [
+                    { id: 'parking-management', icon: 'fa-warehouse', text: 'Quản lý bãi xe' },
+                    { id: 'rate-services', icon: 'fa-star', text: 'Đánh giá dịch vụ' },
+                    { id: 'reports', icon: 'fa-circle-exclamation', text: 'Báo cáo hư hại xe' },
+                    { id: 'stats', icon: 'fa-chart-pie', text: 'Thống kê doanh thu' }
+                ];
+            } else if (role === 'customer') {
+                menuItems = [
+                    { id: 'services', icon: 'fa-hand-holding-heart', text: 'Đăng ký dịch vụ' },
+                    { id: 'parking-lots', icon: 'fa-warehouse', text: 'Đặt bãi đỗ' },
+                    { id: 'search', icon: 'fa-search', text: 'Tìm kiếm bãi đỗ' },
+                    { id: 'rate-services', icon: 'fa-star', text: 'Đánh giá dịch vụ' },
+                    { id: 'reports', icon: 'fa-circle-exclamation', text: 'Báo cáo hư hại xe' },
+                    { id: 'payments', icon: 'fa-credit-card', text: 'Thanh toán' }
+                ];
+            }
+
+            nav.innerHTML = menuItems.map((item, index) => `
+                <button onclick="showSection('${item.id}', this)" class="sidebar-item ${index === 0 ? 'active' : ''} w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-semibold ${index === 0 ? '' : 'text-slate-500 hover:bg-slate-50'}">
+                    <i class="fa-solid ${item.icon}"></i> ${item.text}
+                </button>
+            `).join('');
+
+            // Show first section by default
+            if (menuItems.length > 0) {
+                showSection(menuItems[0].id);
+            }
+        }
+
+        // ĐĂNG XUẤT
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+
+        // ĐIỀU HƯỚNG TAB
+        function showSection(id, button) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            
+            const section = document.getElementById(id);
+            if (section) section.classList.add('active');
+            
+            if (button) {
+                button.classList.add('active');
+                document.getElementById('section-title').innerText = button.innerText;
+            }
+            
+            // Load dữ liệu tương ứng
+            loadSectionData(id);
+        }
+
+        function loadSectionData(id) {
+            if (id === 'vehicles') loadVehicles();
+            else if (id === 'parking-management') loadParkingManagement();
+            else if (id === 'parking-lots') {
+                if (currentUser && currentUser.role === 'customer') {
+                    showParkingTab('view'); // Default to view tab for customers
+                } else {
+                    loadParkingLots(currentUser ? currentUser.role : null); // Admin/owner view
+                }
+            }
+            else if (id === 'bookings') loadBookings();
+            else if (id === 'services') loadServices();
+            else if (id === 'reports') loadReports();
+            else if (id === 'accounts') loadAccounts();
+            else if (id === 'stats') loadStats();
+            else if (id === 'search') loadSearch();
+            else if (id === 'payments') loadPayments();
+            else if (id === 'rate-services') loadRateServices();
+        }
+
+        // QUẢN LÝ XE (UC 3.2, 3.3, 3.5, 3.6)
+        async function loadVehicles() {
+            const search = document.getElementById('vehicle-search').value;
+            const res = await fetch(`/api/vehicles?search=${search}`, { headers: { 'Authorization': 'Bearer ' + token } });
+            const data = await res.json();
+            document.getElementById('vehicle-list').innerHTML = data.map((v, i) => `
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                    <td class="p-6 font-bold text-slate-300">#${i+1}</td>
+                    <td class="p-6 font-black text-slate-800">${v.licensePlate}</td>
+                    <td class="p-6"><span class="px-3 py-1 bg-slate-100 rounded-full text-[10px] font-bold uppercase">${v.vehicleType}</span></td>
+                    <td class="p-6 text-slate-500 text-sm">${new Date(v.entryTime).toLocaleString('vi-VN')}</td>
+                    <td class="p-6 flex gap-4">
+                        <button onclick="editVehicle('${v._id}')" class="text-brand-600 font-bold text-xs hover:underline">Sửa</button>
+                        <button onclick="outputVehicle('${v._id}')" class="text-red-500 font-bold text-xs hover:underline">Cho xe ra</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // QUẢN LÝ BÃI XE - ADMIN & OWNER
+        async function loadParkingManagement() {
+            const res = await fetch('/api/parking/search', { headers: { 'Authorization': 'Bearer ' + token } });
+            const lots = await res.json();
+            document.getElementById('parking-management-list').innerHTML = lots.map(l => {
+                const pct = l.totalSpots ? Math.round((l.availableSpots / l.totalSpots) * 100) : 0;
+                const statusColor = l.availableSpots === 0
+                    ? 'bg-red-100 text-red-600'
+                    : pct < 30 ? 'bg-amber-100 text-amber-600'
+                    : 'bg-green-100 text-green-700';
+                return `
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm" data-lot-id="${l._id}">
+                    <div class="flex items-start justify-between mb-1">
+                        <h4 class="font-bold text-lg text-slate-800" data-field="name">${l.name}</h4>
+                        <span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${statusColor}" data-field="status">
+                            ${l.availableSpots === 0 ? 'Hết chỗ' : `${l.availableSpots} trống`}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-2" data-field="address"><i class="fa-solid fa-location-dot"></i> ${l.address}</p>
+                    <div class="bg-slate-50 p-3 rounded-xl mb-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] font-bold text-slate-300 uppercase">Slot (trống/tổng)</span>
+                            <p class="text-2xl font-black text-brand-600">
+                                <span data-field="availableSpots">${l.availableSpots}</span>/<span data-field="totalSpots">${l.totalSpots}</span>
+                            </p>
+                        </div>
+                        <p class="font-bold text-slate-900 mb-3" data-field="price">${l.pricePerHour.toLocaleString()}đ/h</p>
+                        <div class="flex gap-2">
+                            <button onclick="addSpot('${l._id}')" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-plus"></i> Thêm slot
+                            </button>
+                            <button onclick="removeSpot('${l._id}')" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-minus"></i> Giảm slot
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editParkingLot('${l._id}')" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-pen"></i> Sửa
+                        </button>
+                        <button onclick="deleteParkingLot('${l._id}')" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-trash"></i> Xóa
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // THÊM SLOT
+        async function addSpot(parkingLotId) {
+            const quantity = parseInt(prompt('Nhập số slot muốn thêm:'));
+            
+            if (!quantity || quantity <= 0) {
+                alert('Vui lòng nhập số lượng hợp lệ!');
+                return;
+            }
+            
+            // Thay vì lấy dữ liệu hiện tại từ API, ta sẽ update bằng cách tăng số lượng
+            const res = await fetch(`/api/parking/${parkingLotId}`, {
+                method: 'PATCH',
+                headers: { 
+                    'Content-Type': 'application/json', 
+                    'Authorization': 'Bearer ' + token 
+                },
+                body: JSON.stringify({
+                    addSpots: quantity
+                })
+            });
+            
+            if (res.ok) {
+                alert(`Thêm ${quantity} slot thành công!`);
+                loadParkingManagement();
+            } else {
+                alert('Thêm slot thất bại!');
+            }
+        }
+
+        // GỠ SLOT
+        async function removeSpot(parkingLotId) {
+            const quantity = parseInt(prompt('Nhập số slot muốn giảm:'));
+            
+            if (!quantity || quantity <= 0) {
+                alert('Vui lòng nhập số lượng hợp lệ!');
+                return;
+            }
+            
+            if (!confirm(`Bạn chắc chắn muốn giảm ${quantity} slot?`)) return;
+            
+            const res = await fetch(`/api/parking/${parkingLotId}`, {
+                method: 'PATCH',
+                headers: { 
+                    'Content-Type': 'application/json', 
+                    'Authorization': 'Bearer ' + token 
+                },
+                body: JSON.stringify({
+                    removeSpots: quantity
+                })
+            });
+            
+            if (res.ok) {
+                alert(`Giảm ${quantity} slot thành công!`);
+                loadParkingManagement();
+            } else {
+                alert('Giảm slot thất bại!');
+            }
+        }
+
+        // QUẢN LÝ BÃI XE (UC 3.11)
+        async function loadParkingLots(userRole) {
+            const res = await fetch('/api/parking/search', { headers: { 'Authorization': 'Bearer ' + token } });
+            const lots = await res.json();
+
+            if (userRole === 'customer') {
+                // Customer view - chỉ xem danh sách bãi đỗ
+                document.getElementById('parking-list').innerHTML = lots.map(l => `
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden group hover:shadow-lg transition-shadow">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-square-p"></i></div>
+                        <h4 class="font-bold text-lg text-slate-800 mb-2">${l.name}</h4>
+                        <p class="text-xs text-slate-400 mb-4"><i class="fa-solid fa-location-dot"></i> ${l.address}</p>
+                        <div class="flex justify-between items-end mb-4">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-300 uppercase">Còn trống</p>
+                                <p class="text-2xl font-black text-brand-600">${l.availableSpots}/${l.totalSpots}</p>
+                            </div>
+                            <p class="font-bold text-slate-900">${l.pricePerHour.toLocaleString()}đ/h</p>
+                        </div>
+                        <div class="text-center">
+                            <span class="inline-block px-4 py-2 bg-green-100 text-green-700 rounded-full text-sm font-bold">
+                                <i class="fa-solid fa-check-circle mr-1"></i> Có thể đặt chỗ
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                // Admin/Owner view - có thể quản lý
+                document.getElementById('parking-list').innerHTML = lots.map(l => {
+                    const pct = l.totalSpots ? Math.round((l.availableSpots / l.totalSpots) * 100) : 0;
+                    const statusColor = l.availableSpots === 0
+                        ? 'bg-red-100 text-red-600'
+                        : pct < 30 ? 'bg-amber-100 text-amber-600'
+                        : 'bg-green-100 text-green-700';
+                    return `
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden group"
+                         data-lot-id="${l._id}">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-square-p"></i></div>
+                        <div class="flex items-start justify-between mb-2">
+                            <h4 class="font-bold text-lg text-slate-800" data-field="name">${l.name}</h4>
+                            <span class="shrink-0 px-2 py-1 rounded-full text-xs font-bold ${statusColor}" data-field="status">
+                                ${l.availableSpots === 0 ? 'Hết chỗ' : `${l.availableSpots} trống`}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-4" data-field="address"><i class="fa-solid fa-location-dot"></i> ${l.address}</p>
+                        <div class="flex justify-between items-end mb-4">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-300 uppercase">Tổng / Trống</p>
+                                <p class="text-xl font-black text-brand-600">
+                                    <span data-field="availableSpots">${l.availableSpots}</span>/<span data-field="totalSpots">${l.totalSpots}</span>
+                                </p>
+                            </div>
+                            <p class="font-bold text-slate-900" data-field="price">${l.pricePerHour.toLocaleString()}đ/h</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editParkingLot('${l._id}')" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-pen"></i> Sửa
+                            </button>
+                            <button onclick="deleteParkingLot('${l._id}')" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-trash"></i> Xóa
+                            </button>
+                        </div>
+                    </div>`;
+                }).join('');
+
+            }
+        }
+
+        // QUẢN LÝ ĐẶT CHỖ (UC 3.3, 3.9)
+        async function loadBookings() {
+            const res = await fetch('/api/bookings/history', { headers: { 'Authorization': 'Bearer ' + token } });
+            const bookings = await res.json();
+            document.getElementById('booking-list').innerHTML = bookings.map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-4">${b.userId?.username || 'N/A'}</td>
+                    <td class="py-4">${b.parkingLotId?.name || 'N/A'}</td>
+                    <td class="py-4">${new Date(b.entryTime).toLocaleString('vi-VN')} - ${new Date(b.exitTime).toLocaleString('vi-VN')}</td>
+                    <td class="py-4"><span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">${b.status}</span></td>
+                    <td class="py-4 font-bold text-green-600">${b.totalAmount?.toLocaleString()}đ</td>
+                </tr>
+            `).join('');
+        }
+
+        // CUSTOMER PARKING FUNCTIONS
+        async function loadParkingLotsForBooking() {
+            try {
+                const res = await fetch('/api/parking/search', { headers: { 'Authorization': 'Bearer ' + token } });
+                const lots = await res.json();
+
+                const select = document.getElementById('booking-parking-lot');
+                select.innerHTML = '<option value="">Chọn bãi đỗ...</option>' +
+                    lots.map(l => `<option value="${l._id}" data-available="${l.availableSpots}" data-price="${l.pricePerHour}">${l.name} - ${l.address}</option>`).join('');
+            } catch (error) {
+                console.error('Error loading parking lots:', error);
+            }
+        }
+
+        function updateBookingForm() {
+            const select = document.getElementById('booking-parking-lot');
+            const selectedOption = select.options[select.selectedIndex];
+
+            if (selectedOption.value) {
+                const availableSpots = selectedOption.getAttribute('data-available');
+                const pricePerHour = selectedOption.getAttribute('data-price');
+
+                document.getElementById('available-spots').textContent = availableSpots;
+                document.getElementById('price-per-hour').textContent = pricePerHour + 'đ';
+
+                document.getElementById('parking-details').classList.remove('hidden');
+                document.getElementById('booking-details').classList.remove('hidden');
+                document.getElementById('submit-booking-btn').classList.remove('hidden');
+
+                // Set default times
+                const now = new Date();
+                const entryTime = new Date(now.getTime() + 15 * 60000); // 15 minutes from now
+                const exitTime = new Date(entryTime.getTime() + 60 * 60000); // 1 hour later
+
+                document.getElementById('booking-entry-time').value = entryTime.toISOString().slice(0, 16);
+                document.getElementById('booking-exit-time').value = exitTime.toISOString().slice(0, 16);
+
+                calculateTotal();
+            } else {
+                document.getElementById('parking-details').classList.add('hidden');
+                document.getElementById('booking-details').classList.add('hidden');
+                document.getElementById('submit-booking-btn').classList.add('hidden');
+            }
+        }
+
+        function calculateTotal() {
+            const entryTime = new Date(document.getElementById('booking-entry-time').value);
+            const exitTime = new Date(document.getElementById('booking-exit-time').value);
+            const spots = parseInt(document.getElementById('booking-spots').value) || 1;
+
+            if (entryTime && exitTime && exitTime > entryTime) {
+                const hours = (exitTime - entryTime) / (1000 * 60 * 60);
+                const select = document.getElementById('booking-parking-lot');
+                const selectedOption = select.options[select.selectedIndex];
+                const pricePerHour = parseInt(selectedOption.getAttribute('data-price')) || 0;
+
+                const total = Math.ceil(hours) * pricePerHour * spots;
+                document.getElementById('total-amount').textContent = total.toLocaleString() + 'đ';
+            } else {
+                document.getElementById('total-amount').textContent = '0đ';
+            }
+        }
+
+        async function submitBooking() {
+            const parkingLotId = document.getElementById('booking-parking-lot').value;
+            const spots = parseInt(document.getElementById('booking-spots').value);
+            const entryTime = document.getElementById('booking-entry-time').value;
+            const exitTime = document.getElementById('booking-exit-time').value;
+
+            if (!parkingLotId || !entryTime || !exitTime) {
+                alert('Vui lòng điền đầy đủ thông tin');
+                return;
+            }
+
+            const entryDate = new Date(entryTime);
+            const exitDate = new Date(exitTime);
+
+            if (exitDate <= entryDate) {
+                alert('Thời gian ra phải sau thời gian vào');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/bookings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        parkingLotId,
+                        spotCount: spots,
+                        entryTime: entryDate.toISOString(),
+                        exitTime: exitDate.toISOString()
+                    })
+                });
+
+                if (res.ok) {
+                    alert('Đặt chỗ thành công!');
+                    showSection('payments');
+                    showPaymentTab('pending');
+                    await loadPayments();
+                } else {
+                    const error = await res.json();
+                    alert('Lỗi: ' + (error.message || 'Không thể đặt chỗ'));
+                }
+            } catch (error) {
+                console.error('Error submitting booking:', error);
+                alert('Có lỗi xảy ra khi đặt chỗ');
+            }
+        }
+
+        // QUẢN LÝ BÁO CÁO (UC 3.8) - HỖ TRỢ 3 LOẠI
+        function getReportTypeText(type) {
+            const types = {
+                'vehicle_damage': 'Hư hại xe',
+                'lost_vehicle': 'Mất xe',
+                'parking_issue': 'Vấn đề bãi đỗ',
+                'compensation': 'Đền bù'
+            };
+            return types[type] || type;
+        }
+
+        function getReportTypeColor(type) {
+            const colors = {
+                'vehicle_damage': 'bg-red-100 text-red-700',
+                'lost_vehicle': 'bg-orange-100 text-orange-700',
+                'parking_issue': 'bg-yellow-100 text-yellow-700',
+                'compensation': 'bg-purple-100 text-purple-700'
+            };
+            return colors[type] || 'bg-slate-100 text-slate-700';
+        }
+
+        async function loadReports() {
+            const res = await fetch('/api/reports', { headers: { 'Authorization': 'Bearer ' + token } });
+            const reports = await res.json();
+            document.getElementById('report-list').innerHTML = reports.map(r => `
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="px-3 py-1 ${getReportTypeColor(r.reportType)} rounded-full text-xs font-bold">${getReportTypeText(r.reportType)}</span>
+                            </div>
+                            <h4 class="font-bold text-lg">${r.title}</h4>
+                            <p class="text-sm text-slate-500">Vị trí: ${r.location}</p>
+                            ${r.vehiclePlate ? `<p class="text-sm text-slate-500">Biển số: ${r.vehiclePlate}</p>` : ''}
+                            ${r.slotNumber ? `<p class="text-sm text-slate-500">Slot: ${r.slotNumber}</p>` : ''}
+                        </div>
+                        <span class="px-3 py-1 ${r.status === 'resolved' ? 'bg-green-100 text-green-700' : r.status === 'in_progress' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'} rounded-full text-xs font-bold">${r.status === 'pending' ? 'Chờ xử lý' : r.status === 'in_progress' ? 'Đang xử lý' : 'Đã giải quyết'}</span>
+                    </div>
+                    <p class="text-slate-700 mb-2">${r.description}</p>
+                    ${r.damageType && r.damageType !== 'none' ? `
+                        <div class="bg-red-50 p-3 rounded-xl mb-4">
+                            <p class="text-sm font-semibold text-red-700 mb-1">Loại hư hại: ${getDamageTypeText(r.damageType)}</p>
+                            <p class="text-sm text-red-600">${r.damageDescription}</p>
+                        </div>
+                    ` : ''}
+                    ${r.estimatedLoss ? `
+                        <div class="bg-purple-50 p-3 rounded-xl mb-4">
+                            <p class="text-sm font-semibold text-purple-700">Giá trị: ${r.estimatedLoss.toLocaleString()}đ</p>
+                        </div>
+                    ` : ''}
+                    <div class="flex justify-between items-center">
+                        <p class="text-xs text-slate-400">${new Date(r.createdAt).toLocaleString('vi-VN')}</p>
+                        ${currentUser.role === 'admin' && r.status !== 'resolved' ? `<button onclick="resolveReport('${r._id}')" class="bg-brand-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-brand-700">Giải quyết</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // CHUYỂN ĐỔI LOẠI HƯ HẠI SANG TIẾNG VIỆT
+        function getDamageTypeText(damageType) {
+            const types = {
+                'scratch': 'Trầy xước',
+                'dent': 'Móp méo',
+                'broken_glass': 'Vỡ kính',
+                'tire_damage': 'Hỏng lốp',
+                'engine_issue': 'Vấn đề động cơ',
+                'other': 'Khác'
+            };
+            return types[damageType] || damageType;
+        }
+
+        // THANH TOÁN
+        async function loadPayments() {
+            await loadPendingPayments();
+            await loadPaymentHistory();
+        }
+
+        async function loadPendingPayments() {
+            // Lấy booking chưa thanh toán
+            const bookingRes = await fetch('/api/bookings/pending', { headers: { 'Authorization': 'Bearer ' + token } });
+            const bookings = await bookingRes.json();
+
+            // Lấy dịch vụ đã đăng ký chưa thanh toán
+            let pendingServices = [];
+            try {
+                const svcRes = await fetch('/api/services/pending', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (svcRes.ok) pendingServices = await svcRes.json();
+            } catch (e) { /* bỏ qua nếu lỗi */ }
+
+            const bookingCards = bookings.map(b => `
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold"><i class="fa-solid fa-warehouse mr-1"></i>Đặt bãi đỗ</span>
+                    </div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h4 class="font-bold text-lg">${b.parkingLotId?.name || 'N/A'}</h4>
+                            <p class="text-sm text-slate-500">${b.parkingLotId?.address || 'N/A'}</p>
+                            <p class="text-sm text-slate-500">Thời gian: ${new Date(b.entryTime).toLocaleString('vi-VN')} - ${new Date(b.exitTime).toLocaleString('vi-VN')}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-2xl font-black text-green-600">${b.totalAmount?.toLocaleString()}đ</p>
+                            <p class="text-sm text-slate-500">${b.spotCount} chỗ</p>
+                        </div>
+                    </div>
+                    <button onclick="payBooking('${b._id}')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">
+                        <i class="fa-solid fa-credit-card mr-2"></i>Thanh toán ngay
+                    </button>
+                </div>
+            `);
+
+            const serviceCards = pendingServices.map(reg => `
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full text-xs font-bold"><i class="fa-solid fa-hand-holding-heart mr-1"></i>Đăng ký dịch vụ</span>
+                    </div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h4 class="font-bold text-lg">${reg.serviceId?.name || 'Dịch vụ'}</h4>
+                            <p class="text-sm text-slate-500">${reg.serviceId?.description || ''}</p>
+                            <p class="text-sm text-slate-500">Ngày đăng ký: ${new Date(reg.createdAt).toLocaleString('vi-VN')}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-2xl font-black text-green-600">${reg.amount?.toLocaleString()}đ</p>
+                            <p class="text-sm text-slate-500">Gói dịch vụ</p>
+                        </div>
+                    </div>
+                    <button onclick="payServiceRegistration('${reg._id}', '${reg.serviceId?.name || 'Dịch vụ'}', '${reg.serviceId?.description || ''}', ${reg.amount})"
+                            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl transition-all">
+                        <i class="fa-solid fa-credit-card mr-2"></i>Thanh toán ngay
+                    </button>
+                </div>
+            `);
+
+            const allCards = [...bookingCards, ...serviceCards];
+            document.getElementById('pending-payment-list').innerHTML = allCards.length
+                ? allCards.join('')
+                : '<p class="text-center text-slate-500 py-8">Không có khoản nào cần thanh toán</p>';
+        }
+
+        async function loadPaymentHistory() {
+            // Lấy lịch sử booking đã thanh toán
+            const bookingRes = await fetch('/api/bookings/history', { headers: { 'Authorization': 'Bearer ' + token } });
+            const bookings = await bookingRes.json();
+            const paidBookings = bookings.filter(b => b.paymentStatus === 'Đã thanh toán');
+
+            // Lấy lịch sử service đã thanh toán (nếu có API)
+            let paidServices = [];
+            try {
+                const serviceRes = await fetch('/api/services/payments', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (serviceRes.ok) {
+                    paidServices = await serviceRes.json();
+                }
+            } catch (error) {
+                // API chưa có, bỏ qua
+            }
+
+            // Kết hợp và sắp xếp theo thời gian
+            const allPayments = [
+                ...paidBookings.map(b => ({
+                    type: 'booking',
+                    id: b._id,
+                    title: b.parkingLotId?.name || 'N/A',
+                    description: b.parkingLotId?.address || 'N/A',
+                    time: `Thời gian: ${new Date(b.entryTime).toLocaleString('vi-VN')} - ${new Date(b.exitTime).toLocaleString('vi-VN')}`,
+                    method: b.paymentMethod || 'Tiền mặt',
+                    amount: b.totalAmount,
+                    details: `${b.spotCount} chỗ`,
+                    date: new Date(b.updatedAt || b.createdAt)
+                })),
+                ...paidServices.map(s => ({
+                    type: 'service',
+                    id: s._id,
+                    title: s.serviceId?.name || 'Dịch vụ',
+                    description: s.serviceId?.description || 'N/A',
+                    time: `Ngày đăng ký: ${new Date(s.createdAt).toLocaleString('vi-VN')}`,
+                    method: s.paymentMethod || 'Tiền mặt',
+                    amount: s.amount || s.serviceId?.price,
+                    details: 'Gói dịch vụ',
+                    date: new Date(s.createdAt)
+                }))
+            ].sort((a, b) => b.date - a.date);
+
+            document.getElementById('payment-history-list').innerHTML = allPayments.length ? allPayments.map(payment => `
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h4 class="font-bold text-lg">${payment.title}</h4>
+                            <p class="text-sm text-slate-500">${payment.description}</p>
+                            <p class="text-sm text-slate-500">${payment.time}</p>
+                            <p class="text-sm text-green-600 font-semibold">Đã thanh toán - ${payment.method}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-2xl font-black text-green-600">${payment.amount?.toLocaleString()}đ</p>
+                            <p class="text-sm text-slate-500">${payment.details}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('') : '<p class="text-center text-slate-500 py-8">Chưa có lịch sử thanh toán</p>';
+        }
+
+        function showPaymentTab(tab) {
+            document.querySelectorAll('.payment-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.payment-content').forEach(c => c.classList.remove('active'));
+
+            document.getElementById(tab + '-tab').classList.add('active');
+            document.getElementById(tab + '-payments').classList.add('active');
+
+            // Load data when switching to history tab
+            if (tab === 'history') {
+                loadPaymentHistory();
+            }
+        }
+
+        // PARKING TABS
+        function showParkingTab(tab) {
+            document.querySelectorAll('.parking-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.parking-content').forEach(c => c.classList.remove('active'));
+
+            document.getElementById(tab + '-tab').classList.add('active');
+            document.getElementById(tab + '-parking').classList.add('active');
+
+            if (tab === 'view') {
+                loadParkingLots(currentUser ? currentUser.role : null);
+            } else if (tab === 'book') {
+                loadParkingLotsForBooking();
+            }
+        }
+
+        async function payBooking(id) {
+            // Reset payment state và lưu ID booking hiện tại
+            currentServiceId = null;
+            isServicePayment = false;
+            currentBookingId = id;
+
+            // Lấy thông tin booking để hiển thị
+            const res = await fetch('/api/bookings/pending', { headers: { 'Authorization': 'Bearer ' + token } });
+            const bookings = await res.json();
+            const booking = bookings.find(b => b._id === id);
+
+            if (booking) {
+                // Hiển thị thông tin booking trong modal
+                document.getElementById('payment-booking-info').innerHTML = `
+                    <div class="bg-slate-50 p-4 rounded-xl mb-4">
+                        <h4 class="font-bold text-lg mb-2">${booking.parkingLotId?.name || 'N/A'}</h4>
+                        <p class="text-sm text-slate-600 mb-1">${booking.parkingLotId?.address || 'N/A'}</p>
+                        <p class="text-sm text-slate-600 mb-3">Thời gian: ${new Date(booking.entryTime).toLocaleString('vi-VN')} - ${new Date(booking.exitTime).toLocaleString('vi-VN')}</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-slate-600">${booking.spotCount} chỗ x ${Math.ceil((new Date(booking.exitTime) - new Date(booking.entryTime)) / (1000 * 60 * 60))} giờ</span>
+                            <span class="text-2xl font-black text-green-600">${booking.totalAmount?.toLocaleString()}đ</span>
+                        </div>
+                    </div>
+                `;
+
+                // Mở modal thanh toán
+                document.getElementById('payment-modal').classList.remove('hidden');
+            }
+        }
+
+        // Thanh toán dịch vụ đã đăng ký (dùng registrationId)
+        function payServiceRegistration(registrationId, name, description, amount) {
+            currentBookingId = null;
+            currentServiceId = registrationId;
+            isServicePayment = true;
+
+            document.getElementById('payment-booking-info').innerHTML = `
+                <div class="bg-purple-50 p-4 rounded-xl mb-4 border border-purple-100">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full text-xs font-bold"><i class="fa-solid fa-hand-holding-heart mr-1"></i>Dịch vụ</span>
+                    </div>
+                    <h4 class="font-bold text-lg mb-1">${name}</h4>
+                    <p class="text-sm text-slate-600 mb-3">${description}</p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-600">Gói dịch vụ</span>
+                        <span class="text-2xl font-black text-green-600">${Number(amount).toLocaleString()}đ</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        async function submitPayment() {
+            const selectedMethod = document.querySelector('input[name="payment-method"]:checked');
+            if (!selectedMethod) {
+                alert('Vui lòng chọn hình thức thanh toán');
+                return;
+            }
+
+            const paymentMethod = selectedMethod.value;
+
+            let res;
+            if (isServicePayment && currentServiceId) {
+                // Thanh toán dịch vụ
+                res = await fetch(`/api/services/pay/${currentServiceId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ paymentMethod })
+                });
+            } else {
+                // Thanh toán booking
+                res = await fetch(`/api/bookings/pay/${currentBookingId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ paymentMethod })
+                });
+            }
+
+            if (res.ok) {
+                closePaymentModal();
+                alert('Thanh toán thành công!');
+
+                // Reset payment state
+                currentServiceId = null;
+                isServicePayment = false;
+                currentBookingId = null;
+
+                // Reload trang thanh toán để cập nhật danh sách
+                await loadPayments();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                alert('Thanh toán thất bại! ' + (err.message || ''));
+            }
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+            // Reset form
+            document.querySelectorAll('input[name="payment-method"]').forEach(input => input.checked = false);
+
+            // Reset payment state
+            currentBookingId = null;
+            currentServiceId = null;
+            isServicePayment = false;
+        }
+
+        // ĐÓNG MODAL QUẢN LÝ BÃI XE
+        function closeParkingModal() {
+            document.getElementById('parking-modal').classList.add('hidden');
+        }
+
+        // BÁO CÁO HƯ HẠI XE - HỖ TRỢ 3 LOẠI
+        function addReport() {
+            document.getElementById('report-modal').classList.remove('hidden');
+            document.getElementById('report-form').reset();
+            updateReportForm(); // Cập nhật form khi mở modal
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        // Hiển thị/ẩn các trường theo loại báo cáo
+        function updateReportForm() {
+            const reportType = document.getElementById('report-type').value;
+
+            // Ẩn tất cả các trường động
+            document.getElementById('vehicle-damage-fields').style.display = 'none';
+            document.getElementById('lost-vehicle-fields').style.display = 'none';
+            document.getElementById('parking-issue-fields').style.display = 'none';
+            document.getElementById('compensation-fields').style.display = 'none';
+
+            // Hiển thị trường tương ứng
+            if (reportType === 'vehicle_damage') {
+                document.getElementById('vehicle-damage-fields').style.display = 'block';
+            } else if (reportType === 'lost_vehicle') {
+                document.getElementById('lost-vehicle-fields').style.display = 'block';
+            } else if (reportType === 'parking_issue') {
+                document.getElementById('parking-issue-fields').style.display = 'block';
+            } else if (reportType === 'compensation') {
+                document.getElementById('compensation-fields').style.display = 'block';
+            }
+        }
+
+        // TÌM KIẾM BÃI ĐỖ
+        let _searchTimer = null;
+
+        function debouncedSearch() {
+            clearTimeout(_searchTimer);
+            _searchTimer = setTimeout(performSearch, 350);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchName').value = '';
+            document.getElementById('searchAddress').value = '';
+            document.getElementById('searchPrice').value = '';
+            performSearch();
+        }
+
+        async function performSearch() {
+            const name     = document.getElementById('searchName').value.trim();
+            const address  = document.getElementById('searchAddress').value.trim();
+            const maxPrice = document.getElementById('searchPrice').value.trim();
+
+            // Hiển thị trạng thái loading
+            const container = document.getElementById('searchResults');
+            container.innerHTML = `
+                <div class="col-span-3 text-center py-12 text-slate-400">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl mb-3 block"></i>
+                    <p class="text-sm">Đang tìm kiếm...</p>
+                </div>`;
+
+            const query = new URLSearchParams();
+            if (name)     query.set('name', name);
+            if (address)  query.set('address', address);
+            if (maxPrice) query.set('maxPrice', maxPrice);
+
+            try {
+                const res = await fetch('/api/parking/search?' + query.toString());
+                if (!res.ok) throw new Error();
+                const lots = await res.json();
+
+                // Cập nhật số kết quả
+                const countEl = document.getElementById('search-count');
+                if (countEl) countEl.textContent = lots.length ? `Tìm thấy ${lots.length} bãi đỗ` : '';
+
+                if (!lots.length) {
+                    container.innerHTML = `
+                        <div class="col-span-3 text-center py-16 text-slate-400">
+                            <i class="fa-solid fa-triangle-exclamation text-4xl mb-4 block text-amber-400"></i>
+                            <p class="font-semibold text-slate-600">Không tìm thấy bãi đỗ phù hợp</p>
+                            <p class="text-sm mt-1">Vui lòng thử điều chỉnh bộ lọc</p>
+                        </div>`;
+                    return;
+                }
+
+                container.innerHTML = lots.map(l => {
+                    const pct = l.totalSpots ? Math.round((l.availableSpots / l.totalSpots) * 100) : 0;
+                    const statusColor = l.availableSpots === 0 ? 'bg-red-100 text-red-600'
+                        : pct < 30 ? 'bg-amber-100 text-amber-600'
+                        : 'bg-green-100 text-green-700';
+                    const statusText = l.availableSpots === 0 ? 'Hết chỗ' : `${l.availableSpots} chỗ trống`;
+                    return `
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 hover:shadow-lg transition-all flex flex-col gap-3">
+                        <!-- Tên + trạng thái -->
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="font-bold text-slate-800 leading-tight">${l.name}</h4>
+                            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${statusColor}">${statusText}</span>
+                        </div>
+
+                        <!-- Địa chỉ -->
+                        <p class="text-sm text-slate-500 flex items-start gap-1.5">
+                            <i class="fa-solid fa-location-dot mt-0.5 text-slate-400"></i>${l.address}
+                        </p>
+
+                        <!-- Thông tin chi tiết -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-slate-50 rounded-xl p-3 text-center">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Tổng chỗ</p>
+                                <p class="text-lg font-black text-slate-700">${l.totalSpots}</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-3 text-center">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Còn trống</p>
+                                <p class="text-lg font-black ${l.availableSpots === 0 ? 'text-red-500' : 'text-brand-600'}">${l.availableSpots}</p>
+                            </div>
+                        </div>
+
+                        <!-- Giá -->
+                        <div class="flex items-center justify-between py-2 border-t border-slate-100">
+                            <span class="text-xs text-slate-400 font-semibold">Giá/giờ</span>
+                            <span class="font-black text-brand-600 text-lg">${l.pricePerHour.toLocaleString()}đ</span>
+                        </div>
+
+                        <!-- Nút đặt chỗ -->
+                        ${l.availableSpots > 0 ? `
+                        <button onclick="goToBook('${l._id}')"
+                                class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl transition-all text-sm">
+                            <i class="fa-solid fa-calendar-check mr-2"></i>Đặt chỗ ngay
+                        </button>` : `
+                        <button disabled
+                                class="w-full bg-slate-200 text-slate-400 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed">
+                            <i class="fa-solid fa-ban mr-2"></i>Hết chỗ
+                        </button>`}
+                    </div>`;
+                }).join('');
+            } catch {
+                container.innerHTML = `
+                    <div class="col-span-3 text-center py-16 text-slate-400">
+                        <i class="fa-solid fa-circle-exclamation text-4xl mb-4 block text-red-400"></i>
+                        <p class="font-semibold text-slate-600">Có lỗi xảy ra</p>
+                        <p class="text-sm mt-1">Vui lòng thử lại sau</p>
+                    </div>`;
+            }
+        }
+
+        // Chuyển sang tab Đặt chỗ với bãi được chọn sẵn
+        function goToBook(lotId) {
+            const bookBtn = Array.from(document.querySelectorAll('.sidebar-item'))
+                .find(btn => btn.textContent.trim().includes('Đặt bãi đỗ'));
+            showSection('parking-lots', bookBtn);
+            showParkingTab('book');
+            // Sau khi load form, chọn bãi tương ứng
+            setTimeout(() => {
+                const select = document.getElementById('booking-parking-lot');
+                if (select) {
+                    select.value = lotId;
+                    updateBookingForm();
+                }
+            }, 400);
+        }
+
+        async function loadSearch() {
+            await performSearch();
+        }
+
+
+        // ĐẶT CHỖ TỪ TÌM KIẾM
+        async function bookLot(lotId) {
+            const entryTime = prompt("Giờ vào (HH:MM):");
+            const exitTime = prompt("Giờ ra (HH:MM):");
+            if (entryTime && exitTime) {
+                const res = await fetch('/api/bookings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ parkingLotId: lotId, entryTime, exitTime, spotCount: 1 })
+                });
+                if (res.ok) {
+                    alert('Đặt chỗ thành công!');
+                } else {
+                    alert('Đặt chỗ thất bại!');
+                }
+            }
+        }
+
+        // ĐÁNH GIÁ DỊCH VỤ
+        async function loadRateServices() {
+            if (role === 'owner' || role === 'admin') {
+                const t = document.getElementById('rate-section-title');
+                const s = document.getElementById('rate-section-sub');
+                if (t) t.textContent = 'Lịch sử đánh giá dịch vụ';
+                if (s) s.textContent = 'Tất cả đánh giá từ khách hàng về các dịch vụ';
+                await loadOwnerRatings();
+            } else {
+                const t = document.getElementById('rate-section-title');
+                const s = document.getElementById('rate-section-sub');
+                if (t) t.textContent = 'Đánh giá dịch vụ';
+                if (s) s.textContent = 'Chia sẻ trải nghiệm của bạn về các dịch vụ';
+                await loadCustomerRatingForm();
+            }
+        }
+
+        // OWNER/ADMIN: Xem lịch sử đánh giá của khách hàng
+        async function loadOwnerRatings() {
+            const container = document.getElementById('rate-service-list');
+            container.innerHTML = `<div class="col-span-2 text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin text-2xl"></i></div>`;
+
+            try {
+                const res = await fetch('/api/services/ratings', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (!res.ok) throw new Error();
+                const ratings = await res.json();
+
+                if (!ratings.length) {
+                    container.innerHTML = `
+                        <div class="col-span-2 text-center py-16 text-slate-400">
+                            <i class="fa-solid fa-star text-4xl mb-4 block text-slate-200"></i>
+                            <p class="font-semibold text-slate-500">Chưa có đánh giá nào từ khách hàng</p>
+                        </div>`;
+                    return;
+                }
+
+                // Thống kê tổng quan
+                const avg = (ratings.reduce((s, r) => s + r.score, 0) / ratings.length).toFixed(1);
+                const stars = score => '★'.repeat(score) + '☆'.repeat(5 - score);
+                const starColor = s => s >= 4 ? 'text-amber-400' : s === 3 ? 'text-orange-400' : 'text-red-400';
+
+                container.innerHTML = `
+                    <!-- Tổng quan -->
+                    <div class="col-span-2 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-100 rounded-2xl p-6 mb-2 flex items-center gap-6">
+                        <div class="text-center">
+                            <p class="text-5xl font-black text-amber-500">${avg}</p>
+                            <p class="text-amber-400 text-lg mt-1">${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))}</p>
+                            <p class="text-xs text-slate-500 mt-1">${ratings.length} đánh giá</p>
+                        </div>
+                        <div class="flex-1 space-y-1">
+                            ${[5,4,3,2,1].map(s => {
+                                const count = ratings.filter(r => r.score === s).length;
+                                const pct = Math.round((count / ratings.length) * 100);
+                                return `<div class="flex items-center gap-2 text-xs">
+                                    <span class="w-4 text-right font-bold text-slate-500">${s}</span>
+                                    <span class="text-amber-400">★</span>
+                                    <div class="flex-1 bg-slate-200 rounded-full h-2">
+                                        <div class="bg-amber-400 h-2 rounded-full" style="width:${pct}%"></div>
+                                    </div>
+                                    <span class="w-6 text-slate-400">${count}</span>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Danh sách đánh giá -->
+                    ${ratings.map(r => `
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 font-black text-lg">
+                                    ${r.username.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-800">${r.username}</p>
+                                    ${r.phone ? `<p class="text-xs text-slate-400"><i class="fa-solid fa-phone mr-1"></i>${r.phone}</p>` : ''}
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="${starColor(r.score)} font-bold tracking-wider">${stars(r.score)}</p>
+                                <p class="text-[10px] text-slate-400 mt-1">${new Date(r.createdAt).toLocaleString('vi-VN')}</p>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <span class="px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full text-xs font-bold">
+                                <i class="fa-solid fa-hand-holding-heart mr-1"></i>${r.serviceName}
+                            </span>
+                            ${r.serviceType ? `<span class="ml-1 px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs">${r.serviceType}</span>` : ''}
+                        </div>
+                        ${r.comment ? `<p class="text-sm text-slate-600 bg-slate-50 rounded-xl px-4 py-3 mt-2 italic">"${r.comment}"</p>` : '<p class="text-xs text-slate-300 mt-2">Không có nhận xét</p>'}
+                    </div>`).join('')}`;
+            } catch {
+                container.innerHTML = `<div class="col-span-2 text-center py-8 text-red-400">Không thể tải đánh giá</div>`;
+            }
+        }
+
+        // CUSTOMER: Form gửi đánh giá dịch vụ
+        async function loadCustomerRatingForm() {
+            const res = await fetch('/api/services');
+            const services = await res.json();
+            document.getElementById('rate-service-list').innerHTML = services.map(s => `
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <h4 class="font-bold text-lg mb-2">${s.name}</h4>
+                    <p class="text-slate-600 mb-4">${s.description}</p>
+                    <div class="flex items-center gap-2 mb-4">
+                        <span>Đánh giá:</span>
+                        <select id="rating-${s._id}" class="px-3 py-1 border rounded">
+                            <option value="5">5 ★</option>
+                            <option value="4">4 ★</option>
+                            <option value="3">3 ★</option>
+                            <option value="2">2 ★</option>
+                            <option value="1">1 ★</option>
+                        </select>
+                    </div>
+                    <textarea id="comment-${s._id}" placeholder="Nhận xét (tùy chọn)" class="w-full p-3 border rounded mb-4" rows="3"></textarea>
+                    <button onclick="rateService('${s._id}')" class="w-full bg-brand-600 text-white py-3 rounded-xl font-bold hover:bg-brand-700">Gửi đánh giá</button>
+                </div>
+            `).join('');
+        }
+
+        async function rateService(serviceId) {
+            const score = document.getElementById(`rating-${serviceId}`).value;
+            const comment = document.getElementById(`comment-${serviceId}`).value.trim();
+            const res = await fetch('/api/services/rate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ serviceId, score, comment })
+            });
+            if (res.ok) {
+                alert('Cảm ơn bạn đã đánh giá!');
+                loadRateServices();
+            } else {
+                alert('Đánh giá thất bại!');
+            }
+        }
+
+        // QUẢN LÝ TÀI KHOẢN (UC 3.12)
+        async function loadAccounts() {
+            const res = await fetch('/api/users-manage', { headers: { 'Authorization': 'Bearer ' + token } });
+            const users = await res.json();
+            document.getElementById('account-list').innerHTML = users.map(u => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-6 font-bold">${u.username}</td>
+                    <td class="p-6">${u.phone}</td>
+                    <td class="p-6"><span class="px-3 py-1 ${u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'} rounded-full text-xs font-bold">${u.role}</span></td>
+                    <td class="p-6"><span class="px-3 py-1 ${u.isLocked ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'} rounded-full text-xs font-bold">${u.isLocked ? 'Đã khóa' : 'Hoạt động'}</span></td>
+                    <td class="p-6">
+                        <button onclick="toggleLock('${u._id}')" class="text-brand-600 font-bold text-xs hover:underline">${u.isLocked ? 'Mở khóa' : 'Khóa'}</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // QUẢN LÝ DỊCH VỤ (UC 3.7)
+        async function loadServices() {
+            const res = await fetch('/api/services');
+            const services = await res.json();
+            document.getElementById('service-list').innerHTML = services.map(s => `
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <h4 class="font-bold text-lg mb-2">${s.name}</h4>
+                    <p class="text-slate-600 mb-4">${s.description}</p>
+                    <div class="flex justify-between items-center">
+                        <p class="font-bold text-brand-600">${s.price?.toLocaleString()}đ</p>
+                        <button onclick="registerService('${s._id}')" class="bg-brand-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-brand-700">Đăng ký</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // THỐNG KÊ (UC 3.10)
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/bookings/stats', { headers: { 'Authorization': 'Bearer ' + token } });
+                const data = await res.json();
+                const revenue = data.totalRevenue || 0;
+                const count   = data.count || 0;
+
+                document.getElementById('stat-revenue').innerText = revenue.toLocaleString() + 'đ';
+                document.getElementById('stat-count').innerText   = count;
+                document.getElementById('stat-avg').innerText     = count ? Math.round(revenue / count).toLocaleString() + 'đ' : '0đ';
+
+                // Vẽ biểu đồ 6 tháng gần nhất
+                await drawRevenueChart();
+            } catch (err) {
+                console.error('loadStats error:', err);
+            }
+        }
+
+        async function drawRevenueChart() {
+            const canvas = document.getElementById('revenue-chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            // Tạo nhãn 6 tháng gần nhất
+            const months = [];
+            const now = new Date();
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                months.push({ label: `T${d.getMonth() + 1}/${d.getFullYear()}`, year: d.getFullYear(), month: d.getMonth() + 1 });
+            }
+
+            // Lấy doanh thu từ booking history
+            let revenueByMonth = months.map(() => 0);
+            try {
+                const hRes = await fetch('/api/bookings/history', { headers: { 'Authorization': 'Bearer ' + token } });
+                const history = await hRes.json();
+                history.filter(b => b.paymentStatus === 'Đã thanh toán').forEach(b => {
+                    const d = new Date(b.updatedAt || b.createdAt);
+                    const idx = months.findIndex(m => m.year === d.getFullYear() && m.month === d.getMonth() + 1);
+                    if (idx >= 0) revenueByMonth[idx] += (b.totalAmount || 0);
+                });
+            } catch {}
+
+            // Thiết lập canvas
+            const dpr = window.devicePixelRatio || 1;
+            const cssW = canvas.parentElement.clientWidth - 48;
+            const cssH = 220;
+            canvas.width  = cssW * dpr;
+            canvas.height = cssH * dpr;
+            canvas.style.width  = cssW + 'px';
+            canvas.style.height = cssH + 'px';
+            ctx.scale(dpr, dpr);
+
+            const W = cssW, H = cssH;
+            const padL = 70, padR = 20, padT = 20, padB = 40;
+            const chartW = W - padL - padR;
+            const chartH = H - padT - padB;
+            const maxVal = Math.max(...revenueByMonth, 1);
+            const barW = chartW / months.length * 0.5;
+            const gap  = chartW / months.length;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Vẽ lưới ngang
+            const gridLines = 4;
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '11px Outfit, sans-serif';
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= gridLines; i++) {
+                const y = padT + chartH - (chartH / gridLines) * i;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(padL + chartW, y);
+                ctx.stroke();
+                const val = Math.round(maxVal / gridLines * i);
+                ctx.fillText(val >= 1e6 ? (val/1e6).toFixed(1)+'M' : val >= 1e3 ? (val/1e3).toFixed(0)+'K' : val, padL - 6, y + 4);
+            }
+
+            // Vẽ cột + nhãn
+            months.forEach((m, i) => {
+                const val = revenueByMonth[i];
+                const x = padL + gap * i + gap / 2 - barW / 2;
+                const barH = val ? Math.max((val / maxVal) * chartH, 4) : 0;
+                const y = padT + chartH - barH;
+
+                // Gradient cột
+                const grad = ctx.createLinearGradient(x, y, x, padT + chartH);
+                grad.addColorStop(0, '#3b82f6');
+                grad.addColorStop(1, '#93c5fd');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(x, y, barW, barH, [4, 4, 0, 0]);
+                ctx.fill();
+
+                // Giá trị trên cột
+                if (val > 0) {
+                    ctx.fillStyle = '#1e40af';
+                    ctx.textAlign = 'center';
+                    ctx.font = 'bold 10px Outfit, sans-serif';
+                    ctx.fillText(val >= 1e6 ? (val/1e6).toFixed(1)+'M' : val >= 1e3 ? (val/1e3).toFixed(0)+'K' : val, x + barW/2, y - 5);
+                }
+
+                // Nhãn tháng
+                ctx.fillStyle = '#64748b';
+                ctx.font = '11px Outfit, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(m.label, x + barW/2, H - 10);
+            });
+
+            // Đường trục Y
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, padT + chartH);
+            ctx.lineTo(padL + chartW, padT + chartH);
+            ctx.stroke();
+        }
+
+        // SỬA XE (UC 3.5)
+        async function editVehicle(id) {
+            const newPlate = prompt("Nhập biển số mới:");
+            const newType = prompt("Loại xe mới:");
+            if(newPlate && newType) {
+                await fetch(`/api/vehicles/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ licensePlate: newPlate, vehicleType: newType })
+                });
+                loadVehicles();
+            }
+        }
+
+        // THÊM BÃI XE (UC 3.11)
+        async function addParkingLot() {
+            document.getElementById('parking-modal-title').textContent = 'Thêm bãi xe mới';
+            document.getElementById('parking-submit-text').textContent = 'Thêm bãi xe';
+            document.getElementById('parking-id').value = '';
+            document.getElementById('parking-name').value = '';
+            document.getElementById('parking-address').value = '';
+            document.getElementById('parking-total-spots').value = '';
+            document.getElementById('parking-price').value = '';
+            document.getElementById('parking-modal').classList.remove('hidden');
+        }
+
+        // SỬA BÃI XE - dùng /api/parking/search thay vì /api/parking
+        async function editParkingLot(id) {
+            try {
+                const res = await fetch('/api/parking/search', { headers: { 'Authorization': 'Bearer ' + token } });
+                const parkingLots = await res.json();
+                const parkingLot = parkingLots.find(p => p._id === id);
+
+                if (parkingLot) {
+                    document.getElementById('parking-modal-title').textContent = 'Sửa bãi xe';
+                    document.getElementById('parking-submit-text').textContent = 'Cập nhật bãi xe';
+                    document.getElementById('parking-id').value = parkingLot._id;
+                    document.getElementById('parking-name').value = parkingLot.name;
+                    document.getElementById('parking-address').value = parkingLot.address;
+                    document.getElementById('parking-total-spots').value = parkingLot.totalSpots;
+                    document.getElementById('parking-price').value = parkingLot.pricePerHour;
+                    document.getElementById('parking-modal').classList.remove('hidden');
+                } else {
+                    alert('Không tìm thấy thông tin bãi xe!');
+                }
+            } catch (err) {
+                alert('Lỗi khi tải thông tin bãi xe: ' + err.message);
+            }
+        }
+
+        // XÓA BÃI XE
+        async function deleteParkingLot(id) {
+            if(confirm('Bạn chắc chắn muốn xóa bãi xe này?')) {
+                const res = await fetch(`/api/parking/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if(res.ok) {
+                    alert('Xóa bãi xe thành công!');
+                    loadParkingLots();
+                } else {
+                    alert('Xóa bãi xe thất bại!');
+                }
+            }
+        }
+
+        // GIẢI QUYẾT BÁO CÁO (UC 3.8)
+        async function resolveReport(id) {
+            await fetch(`/api/reports/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ status: 'resolved' })
+            });
+            loadReports();
+        }
+
+        // KHÓA/MỞ KHÓA TÀI KHOẢN (UC 3.12)
+        async function toggleLock(id) {
+            await fetch(`/api/users-manage/toggle-lock/${id}`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            loadAccounts();
+        }
+
+        // ĐĂNG KÝ DỊCH VỤ (UC 3.7)
+        async function registerService(id) {
+            // Đăng ký dịch vụ
+            const res = await fetch('/api/services/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ serviceId: id })
+            });
+
+            if (res.ok) {
+                alert('Đăng ký dịch vụ thành công! Vui lòng thanh toán để hoàn tất.');
+
+                // Chuyển đến trang Thanh toán
+                const paymentsBtn = Array.from(document.querySelectorAll('.sidebar-item'))
+                    .find(btn => btn.textContent.trim().includes('Thanh toán'));
+                showSection('payments', paymentsBtn);
+                showPaymentTab('pending');
+                await loadPayments();
+            } else {
+                const error = await res.json().catch(() => ({}));
+                alert('Đăng ký dịch vụ thất bại! ' + (error.message || ''));
+            }
+        }
+
+        // THANH TOÁN DỊCH VỤ
+        async function payService(service) {
+            // Hiển thị thông tin service trong modal thanh toán
+            document.getElementById('payment-booking-info').innerHTML = `
+                <div class="bg-slate-50 p-4 rounded-xl mb-4">
+                    <h4 class="font-bold text-lg mb-2">${service.name}</h4>
+                    <p class="text-sm text-slate-600 mb-1">${service.description}</p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-600">Gói dịch vụ</span>
+                        <span class="text-2xl font-black text-green-600">${service.price?.toLocaleString()}đ</span>
+                    </div>
+                </div>
+            `;
+
+            // Lưu service ID để thanh toán
+            currentServiceId = service._id;
+            isServicePayment = true;
+
+            // Mở modal thanh toán
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        // CRUD MÔ PHỎNG (Sử dụng prompt cho nhanh theo yêu cầu)
+        async function addVehicle() {
+            const licensePlate = prompt("Nhập biển số:");
+            const vehicleType = prompt("Loại xe (Xe máy/Ô tô):");
+            if(licensePlate && vehicleType) {
+                await fetch('/api/vehicles', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ licensePlate, vehicleType })
+                });
+                loadVehicles();
+            }
+        }
+
+        async function outputVehicle(id) {
+            if(confirm("Xác nhận xe ra bãi và thanh toán?")) {
+                await fetch(`/api/vehicles/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+                loadVehicles();
+            }
+        }
+
+        window.onload = () => {
+            fetchUserInfo();
+
+            // ĐÓNG MODAL KHI CLICK OUTSIDE
+            document.getElementById('report-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeReportModal();
+                }
+            });
+
+            document.getElementById('payment-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closePaymentModal();
+                }
+            });
+
+            // XỬ LÝ FORM BÁO CÁO - HỖ TRỢ 3 LOẠI
+            document.getElementById('report-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const reportType = document.getElementById('report-type').value.trim();
+                const title = document.getElementById('report-title').value.trim();
+                const description = document.getElementById('report-description').value.trim();
+                const location = document.getElementById('report-location').value.trim();
+
+                // Validation chủ yếu
+                if (!reportType || !title || !description || !location) {
+                    alert('Vui lòng điền đầy đủ thông tin cơ bản!');
+                    return;
+                }
+
+                let formData = {
+                    reportType,
+                    title,
+                    description,
+                    location
+                };
+
+                // Validation theo loại báo cáo
+                if (reportType === 'vehicle_damage') {
+                    const vehiclePlate = document.getElementById('report-vehicle-plate').value.trim();
+                    const damageType = document.getElementById('report-damage-type').value;
+                    const damageDescription = document.getElementById('report-damage-description').value.trim();
+                    
+                    if (!vehiclePlate || !damageType || !damageDescription) {
+                        alert('Vui lòng điền đầy đủ thông tin hư hại xe!');
+                        return;
+                    }
+                    
+                    formData.vehiclePlate = vehiclePlate;
+                    formData.damageType = damageType;
+                    formData.damageDescription = damageDescription;
+                    
+                } else if (reportType === 'lost_vehicle') {
+                    const lostPlate = document.getElementById('report-lost-plate').value.trim();
+                    const lostValue = document.getElementById('report-lost-value').value;
+                    
+                    if (!lostPlate || !lostValue) {
+                        alert('Vui lòng nhập biển số xe và giá trị xe!');
+                        return;
+                    }
+                    
+                    formData.vehiclePlate = lostPlate;
+                    formData.estimatedLoss = parseInt(lostValue);
+                    
+                } else if (reportType === 'parking_issue') {
+                    const slotNumber = document.getElementById('report-slot-number').value.trim();
+                    const issueType = document.getElementById('report-issue-type').value.trim();
+                    
+                    if (!slotNumber || !issueType) {
+                        alert('Vui lòng nhập số slot và loại vấn đề!');
+                        return;
+                    }
+                    
+                    formData.slotNumber = slotNumber;
+                    formData.damageDescription = issueType;
+                    
+                } else if (reportType === 'compensation') {
+                    const compPlate = document.getElementById('report-comp-plate').value.trim();
+                    const estimatedLoss = document.getElementById('report-estimated-loss').value;
+                    
+                    if (!compPlate || !estimatedLoss) {
+                        alert('Vui lòng nhập biển số xe và giá trị bồi thường!');
+                        return;
+                    }
+                    
+                    formData.vehiclePlate = compPlate;
+                    formData.estimatedLoss = parseInt(estimatedLoss);
+                }
+
+                try {
+                    const res = await fetch('/api/reports', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    if (res.ok) {
+                        alert('Báo cáo đã được gửi thành công!');
+                        closeReportModal();
+                        loadReports();
+                    } else {
+                        const error = await res.json();
+                        alert('Gửi báo cáo thất bại: ' + (error.message || 'Lỗi không xác định'));
+                    }
+                } catch (error) {
+                    alert('Lỗi kết nối: ' + error.message);
+                }
+            });
+
+            // BOOKING FORM EVENT LISTENERS
+            document.getElementById('booking-spots').addEventListener('input', calculateTotal);
+            document.getElementById('booking-entry-time').addEventListener('input', calculateTotal);
+            document.getElementById('booking-exit-time').addEventListener('input', calculateTotal);
+
+            // PAYMENT METHOD SELECTION
+            document.querySelectorAll('.payment-method-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // Remove selected class from all options
+                    document.querySelectorAll('.payment-method-option').forEach(opt => {
+                        opt.classList.remove('border-brand-500', 'bg-brand-50');
+                        opt.classList.add('border-slate-200', 'bg-slate-50');
+                    });
+
+                    // Add selected class to clicked option
+                    this.classList.remove('border-slate-200', 'bg-slate-50');
+                    this.classList.add('border-brand-500', 'bg-brand-50');
+
+                    // Check the radio button
+                    const radio = this.querySelector('input[type="radio"]');
+                    if (radio) radio.checked = true;
+                });
+            });
+
+            // PARKING FORM EVENT LISTENER
+            document.getElementById('parking-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const id = document.getElementById('parking-id').value;
+                const name = document.getElementById('parking-name').value.trim();
+                const address = document.getElementById('parking-address').value.trim();
+                const totalSpots = parseInt(document.getElementById('parking-total-spots').value);
+                const pricePerHour = parseInt(document.getElementById('parking-price').value);
+
+                if (!name || !address || !totalSpots || !pricePerHour) {
+                    alert('Vui lòng điền đầy đủ thông tin!');
+                    return;
+                }
+
+                const data = { name, address, totalSpots, pricePerHour };
+
+                let res;
+                if (id) {
+                    // Update existing parking lot
+                    res = await fetch(`/api/parking/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    // Create new parking lot
+                    data.availableSpots = totalSpots;
+                    res = await fetch('/api/parking', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                if (res.ok) {
+                    const result = await res.json();
+                    closeParkingModal();
+
+                    if (id && result.updated) {
+                        const u = result.updated;
+                        const card = document.querySelector(`[data-lot-id="${id}"]`);
+                        if (card) {
+                            const pct = u.totalSpots ? Math.round((u.availableSpots / u.totalSpots) * 100) : 0;
+                            const statusColor = u.availableSpots === 0
+                                ? 'bg-red-100 text-red-600'
+                                : pct < 30 ? 'bg-amber-100 text-amber-600'
+                                : 'bg-green-100 text-green-700';
+
+                            const setField = (name, val) => {
+                                const el = card.querySelector(`[data-field="${name}"]`);
+                                if (el) el.textContent = val;
+                            };
+                            setField('name',           u.name);
+                            setField('address',        u.address);
+                            setField('totalSpots',     u.totalSpots);
+                            setField('availableSpots', u.availableSpots);
+                            setField('price',          u.pricePerHour.toLocaleString() + 'đ/h');
+
+                            const badge = card.querySelector('[data-field="status"]');
+                            if (badge) {
+                                badge.className = `shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${statusColor}`;
+                                badge.textContent = u.availableSpots === 0 ? 'Hết chỗ' : `${u.availableSpots} trống`;
+                            }
+
+                            // Flash animation
+                            card.style.transition = 'box-shadow 0.3s, outline 0.3s';
+                            card.style.boxShadow = '0 0 0 3px #3b82f6';
+                            setTimeout(() => { card.style.boxShadow = ''; }, 1400);
+
+                            showToast(`✅ Cập nhật bãi “${u.name}” thành công!`, 'success');
+                        } else {
+                            loadParkingManagement();
+                            loadParkingLots(role);
+                            showToast('Cập nhật bãi xe thành công!', 'success');
+                        }
+                    } else {
+                        loadParkingManagement();
+                        loadParkingLots(role);
+                        showToast('Thêm bãi xe mới thành công!', 'success');
+                    }
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showToast((id ? 'Cập nhật thất bại! ' : 'Thêm thất bại! ') + (err.message || ''), 'error');
+                }
+            });
+
+            // ĐÓNG MODAL KHI CLICK OUTSIDE
+            document.getElementById('parking-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeParkingModal();
+                }
+            });
+        }
+    </script>
+
+    <!-- MODAL BÁO CÁO HƯ HẠI XE -->
+    <div id="report-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-8 border-b border-slate-200">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold text-slate-800">Báo cáo sự cố</h2>
+                    <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600 text-2xl">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="report-form" class="p-8 space-y-6">
+                <!-- Loại báo cáo -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Loại báo cáo *</label>
+                    <select id="report-type" onchange="updateReportForm()" required
+                            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all">
+                        <option value="">Chọn loại báo cáo</option>
+                        <option value="vehicle_damage">Báo cáo hư hại xe</option>
+                        <option value="lost_vehicle">Báo cáo mất xe</option>
+                        <option value="parking_issue">Báo cáo vấn đề slot/bãi đỗ</option>
+                        <option value="compensation">Báo cáo đền bù</option>
+                    </select>
+                </div>
+
+                <!-- Tiêu đề & Vị trí -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Tiêu đề báo cáo *</label>
+                        <input type="text" id="report-title" required
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                               placeholder="Mô tả ngắn gọn">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Vị trí bãi đỗ *</label>
+                        <input type="text" id="report-location" required
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                               placeholder="Ví dụ: Bãi A1, tầng 2">
+                    </div>
+                </div>
+
+                <!-- Mô tả chung -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Mô tả sự cố *</label>
+                    <textarea id="report-description" required rows="3"
+                              class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all resize-none"
+                              placeholder="Mô tả chi tiết tình huống xảy ra..."></textarea>
+                </div>
+
+                <!-- Các trường động theo loại báo cáo -->
+                <!-- 1. Hư hại xe -->
+                <div id="vehicle-damage-fields" style="display: none;" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Biển số xe *</label>
+                            <input type="text" id="report-vehicle-plate"
+                                   class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                                   placeholder="Ví dụ: 29A-12345">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Loại hư hại *</label>
+                            <select id="report-damage-type"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all">
+                                <option value="">Chọn loại hư hại</option>
+                                <option value="scratch">Trầy xước</option>
+                                <option value="dent">Móp méo</option>
+                                <option value="broken_glass">Vỡ kính</option>
+                                <option value="tire_damage">Hỏng lốp</option>
+                                <option value="engine_issue">Vấn đề động cơ</option>
+                                <option value="other">Khác</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Mô tả chi tiết hư hại *</label>
+                        <textarea id="report-damage-description" rows="4"
+                                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all resize-none"
+                                  placeholder="Mô tả mức độ hư hại, vị trí trên xe..."></textarea>
+                    </div>
+                </div>
+
+                <!-- 2. Mất xe -->
+                <div id="lost-vehicle-fields" style="display: none;" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Biển số xe mất *</label>
+                        <input type="text" id="report-lost-plate"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                               placeholder="Ví dụ: 29A-12345">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Giá trị xe mất (VNĐ) *</label>
+                        <input type="number" id="report-lost-value"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                               placeholder="Ví dụ: 50000000">
+                    </div>
+                </div>
+
+                <!-- 3. Vấn đề slot/bãi đỗ -->
+                <div id="parking-issue-fields" style="display: none;" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Số slot/vị trí *</label>
+                            <input type="text" id="report-slot-number"
+                                   class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                                   placeholder="Ví dụ: A1-05">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Loại vấn đề *</label>
+                            <input type="text" id="report-issue-type"
+                                   class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                                   placeholder="Ví dụ: Mặt đất lún, ánh sáng tối...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Đền bù -->
+                <div id="compensation-fields" style="display: none;" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Biển số xe *</label>
+                        <input type="text" id="report-comp-plate"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                               placeholder="Ví dụ: 29A-12345">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Giá trị bồi thường dự tính (VNĐ) *</label>
+                        <input type="number" id="report-estimated-loss"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                               placeholder="Ví dụ: 5000000">
+                    </div>
+                </div>
+
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="closeReportModal()"
+                            class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition-all">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit"
+                            class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-all">
+                        <i class="fa-solid fa-paper-plane mr-2"></i>
+                        Gửi báo cáo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- MODAL THANH TOÁN -->
+    <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-8 border-b border-slate-200">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold text-slate-800">Thanh toán booking</h2>
+                    <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-600 text-2xl">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-8">
+                <!-- Thông tin booking -->
+                <div id="payment-booking-info" class="mb-6"></div>
+
+                <!-- Chọn hình thức thanh toán -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold mb-4">Chọn hình thức thanh toán</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label class="payment-method-option bg-slate-50 hover:bg-slate-100 p-4 rounded-xl border-2 border-slate-200 hover:border-brand-300 cursor-pointer transition-all">
+                            <input type="radio" name="payment-method" value="Tiền mặt" class="hidden">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mr-4">
+                                    <i class="fa-solid fa-money-bill-wave text-green-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-800">Tiền mặt</div>
+                                    <div class="text-sm text-slate-600">Thanh toán trực tiếp tại bãi</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="payment-method-option bg-slate-50 hover:bg-slate-100 p-4 rounded-xl border-2 border-slate-200 hover:border-brand-300 cursor-pointer transition-all">
+                            <input type="radio" name="payment-method" value="Thẻ tín dụng" class="hidden">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mr-4">
+                                    <i class="fa-solid fa-credit-card text-blue-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-800">Thẻ tín dụng</div>
+                                    <div class="text-sm text-slate-600">Visa, Mastercard, JCB</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="payment-method-option bg-slate-50 hover:bg-slate-100 p-4 rounded-xl border-2 border-slate-200 hover:border-brand-300 cursor-pointer transition-all">
+                            <input type="radio" name="payment-method" value="Ví điện tử" class="hidden">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mr-4">
+                                    <i class="fa-solid fa-mobile-screen-button text-purple-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-800">Ví điện tử</div>
+                                    <div class="text-sm text-slate-600">Momo, ZaloPay, ViettelPay</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="payment-method-option bg-slate-50 hover:bg-slate-100 p-4 rounded-xl border-2 border-slate-200 hover:border-brand-300 cursor-pointer transition-all">
+                            <input type="radio" name="payment-method" value="Chuyển khoản" class="hidden">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mr-4">
+                                    <i class="fa-solid fa-building-columns text-orange-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-800">Chuyển khoản</div>
+                                    <div class="text-sm text-slate-600">Ngân hàng trực tuyến</div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Nút thanh toán -->
+                <div class="flex gap-4">
+                    <button onclick="closePaymentModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 rounded-xl transition-all">
+                        Hủy
+                    </button>
+                    <button onclick="submitPayment()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-4 rounded-xl transition-all">
+                        <i class="fa-solid fa-check mr-2"></i>
+                        Xác nhận thanh toán
+                    </button>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- MODAL QUẢN LÝ BÃI XE -->
+    <div id="parking-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-8 border-b border-slate-200">
+                <div class="flex justify-between items-center">
+                    <h2 id="parking-modal-title" class="text-2xl font-bold text-slate-800">Thêm bãi xe mới</h2>
+                    <button onclick="closeParkingModal()" class="text-slate-400 hover:text-slate-600 text-2xl">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="parking-form" class="p-8 space-y-6">
+                <input type="hidden" id="parking-id">
+
+                <!-- Tên bãi xe -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Tên bãi xe *</label>
+                    <input type="text" id="parking-name" required
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: Bãi xe Vincom Center">
+                </div>
+
+                <!-- Địa chỉ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Địa chỉ *</label>
+                    <input type="text" id="parking-address" required
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: 123 Đường ABC, Quận 1, TP.HCM">
+                </div>
+
+                <!-- Tổng số chỗ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Tổng số chỗ *</label>
+                    <input type="number" id="parking-total-spots" required min="1"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: 100">
+                </div>
+
+                <!-- Giá/giờ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Giá/giờ (VNĐ) *</label>
+                    <input type="number" id="parking-price" required min="1000"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: 5000">
+                </div>
+
+                <!-- Nút hành động -->
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="closeParkingModal()"
+                            class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition-all">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit"
+                            class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">
+                        <i class="fa-solid fa-save mr-2"></i>
+                        <span id="parking-submit-text">Thêm bãi xe</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>
+        </div>
+    </div>
+
+    <!-- MODAL QUẢN LÝ BÃI XE -->
+    <div id="parking-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-8 border-b border-slate-200">
+                <div class="flex justify-between items-center">
+                    <h2 id="parking-modal-title" class="text-2xl font-bold text-slate-800">Thêm bãi xe mới</h2>
+                    <button onclick="closeParkingModal()" class="text-slate-400 hover:text-slate-600 text-2xl">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="parking-form" class="p-8 space-y-6">
+                <input type="hidden" id="parking-id">
+
+                <!-- Tên bãi xe -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Tên bãi xe *</label>
+                    <input type="text" id="parking-name" required
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: Bãi xe Vincom Center">
+                </div>
+
+                <!-- Địa chỉ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Địa chỉ *</label>
+                    <input type="text" id="parking-address" required
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: 123 Đường ABC, Quận 1, TP.HCM">
+                </div>
+
+                <!-- Tổng số chỗ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Tổng số chỗ *</label>
+                    <input type="number" id="parking-total-spots" required min="1"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: 100">
+                </div>
+
+                <!-- Giá/giờ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Giá/giờ (VNĐ) *</label>
+                    <input type="number" id="parking-price" required min="1000"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="Ví dụ: 5000">
+                </div>
+
+                <!-- Nút hành động -->
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="closeParkingModal()"
+                            class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition-all">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit"
+                            class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">
+                        <i class="fa-solid fa-save mr-2"></i>
+                        <span id="parking-submit-text">Thêm bãi xe</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>
+        </div>
+    </div>
+
+    <!-- MODAL QUáº¢N LÃ BÃƒI XE -->
+    <div id="parking-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-8 border-b border-slate-200">
+                <div class="flex justify-between items-center">
+                    <h2 id="parking-modal-title" class="text-2xl font-bold text-slate-800">ThÃªm bÃ£i xe má»›i</h2>
+                    <button onclick="closeParkingModal()" class="text-slate-400 hover:text-slate-600 text-2xl">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="parking-form" class="p-8 space-y-6">
+                <input type="hidden" id="parking-id">
+
+                <!-- TÃªn bÃ£i xe -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">TÃªn bÃ£i xe *</label>
+                    <input type="text" id="parking-name" required
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="VÃ­ dá»¥: BÃ£i xe Vincom Center">
+                </div>
+
+                <!-- Äá»‹a chá»‰ -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Äá»‹a chá»‰ *</label>
+                    <input type="text" id="parking-address" required
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="VÃ­ dá»¥: 123 ÄÆ°á»ng ABC, Quáº­n 1, TP.HCM">
+                </div>
+
+                <!-- Tá»•ng sá»‘ chá»— -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Tá»•ng sá»‘ chá»— *</label>
+                    <input type="number" id="parking-total-spots" required min="1"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="VÃ­ dá»¥: 100">
+                </div>
+
+                <!-- GiÃ¡/giá» -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">GiÃ¡/giá» (VNÄ) *</label>
+                    <input type="number" id="parking-price" required min="1000"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                           placeholder="VÃ­ dá»¥: 5000">
+                </div>
+
+                <!-- NÃºt hÃ nh Ä‘á»™ng -->
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="closeParkingModal()"
+                            class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition-all">
+                        Há»§y bá»
+                    </button>
+                    <button type="submit"
+                            class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">
+                        <i class="fa-solid fa-save mr-2"></i>
+                        <span id="parking-submit-text">ThÃªm bÃ£i xe</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

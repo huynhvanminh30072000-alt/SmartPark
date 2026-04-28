@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel</title>
+<style>
+* {
+  margin: 0; padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+  display: flex;
+  height: 100vh;
+  background: #f5f7fb;
+  overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 240px;
+  background: #1e293b;
+  color: white;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.sidebar-logo {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 28px;
+  padding: 0 8px;
+  letter-spacing: .5px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: .92rem;
+  color: #94a3b8;
+  transition: background .2s, color .2s;
+}
+
+.nav-item:hover, .nav-item.active {
+  background: #334155;
+  color: #fff;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+}
+
+/* ── MAIN ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.topbar h3 { font-size: 1rem; color: #1e293b; }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  padding: 8px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  width: 220px;
+  font-size: .88rem;
+  outline: none;
+  transition: border .2s;
+}
+
+.search-box:focus { border-color: #4f46e5; }
+
+.filter-select {
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: .88rem;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ── CONTENT ── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── CARDS ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.card {
+  background: white;
+  padding: 20px 24px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.card-icon {
+  font-size: 2rem;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-icon.blue  { background: #ede9fe; }
+.card-icon.green { background: #dcfce7; }
+.card-icon.red   { background: #fee2e2; }
+
+.card-info p {
+  font-size: .8rem;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.card-info h2 {
+  font-size: 1.6rem;
+  color: #1e293b;
+}
+
+/* ── TABLE SECTION ── */
+.table-section {
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  overflow: hidden;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.table-header h4 { color: #1e293b; font-size: .95rem; }
+
+.btn-add {
+  padding: 9px 18px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: .86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-add:hover { background: #4338ca; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  padding: 12px 20px;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+tbody td {
+  padding: 13px 20px;
+  font-size: .88rem;
+  color: #334155;
+  border-bottom: 1px solid #f8fafc;
+}
+
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.badge.admin { background: #ede9fe; color: #6d28d9; }
+.badge.user  { background: #e0f2fe; color: #0369a1; }
+
+.btn-edit {
+  padding: 5px 12px;
+  background: #fef3c7;
+  color: #92400e;
+  border: none;
+  border-radius: 7px;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 6px;
+  transition: background .2s;
+}
+.btn-edit:hover { background: #fde68a; }
+
+.btn-delete {
+  padding: 5px 12px;
+  background: #fee2e2;
+  color: #991b1b;
+  border: none;
+  border-radius: 7px;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-delete:hover { background: #fecaca; }
+
+/* ── EMPTY STATE ── */
+.empty {
+  text-align: center;
+  padding: 40px;
+  color: #94a3b8;
+  font-size: .9rem;
+}
+
+/* ── MODAL ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+.overlay.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: white;
+  border-radius: 16px;
+  padding: 28px 32px;
+  width: 400px;
+  max-width: 95vw;
+  transform: translateY(16px);
+  transition: transform .25s;
+  box-shadow: 0 16px 48px rgba(0,0,0,.18);
+}
+
+.overlay.show .modal {
+  transform: translateY(0);
+}
+
+.modal h3 {
+  margin-bottom: 20px;
+  color: #1e293b;
+  font-size: 1.05rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  font-size: .8rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.form-group input,
+.form-group select {
+  padding: 10px 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  font-size: .88rem;
+  outline: none;
+  transition: border .2s;
+}
+
+.form-group input:focus,
+.form-group select:focus { border-color: #4f46e5; }
+
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.btn-cancel {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: white;
+  color: #64748b;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-save {
+  flex: 2;
+  padding: 10px;
+  border: none;
+  border-radius: 9px;
+  background: #4f46e5;
+  color: white;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-save:hover { background: #4338ca; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 13px 20px;
+  border-radius: 10px;
+  color: white;
+  font-size: .88rem;
+  font-weight: 600;
+  z-index: 200;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all .3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { background: #10b981; }
+.toast.error   { background: #ef4444; }
+
+/* ── LOADING ── */
+.spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid #e2e8f0;
+  border-top-color: #4f46e5;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  margin: 0 auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── SCROLLBAR ── */
+.content::-webkit-scrollbar { width: 6px; }
+.content::-webkit-scrollbar-track { background: transparent; }
+.content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<div class="sidebar">
+  <div class="sidebar-logo">⚡ MyApp</div>
+  <div class="nav-item active" onclick="showSection('users')">
+    👥 User Management
+  </div>
+  <div class="nav-item" onclick="window.location.href='dashboard.html'">
+    📊 Dashboard
+  </div>
+  <div class="sidebar-bottom">
+    <div class="nav-item" onclick="logout()">🚪 Logout</div>
+  </div>
+</div>
+
+<!-- ════════════════ MAIN ════════════════ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <h3 id="welcomeMsg">👋 Admin Panel</h3>
+    <div class="topbar-right">
+      <select class="filter-select" id="roleFilter" onchange="loadUsers()">
+        <option value="">All Roles</option>
+        <option value="admin">Admin</option>
+        <option value="user">User</option>
+      </select>
+      <input class="search-box" id="searchInput" placeholder="🔍 Search username / email…"
+             oninput="debounceSearch()">
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- STATS CARDS -->
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon blue">👥</div>
+        <div class="card-info">
+          <p>Total Users</p>
+          <h2 id="statTotal">—</h2>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon green">🛡️</div>
+        <div class="card-info">
+          <p>Admins</p>
+          <h2 id="statAdmin">—</h2>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon red">🙍</div>
+        <div class="card-info">
+          <p>Regular Users</p>
+          <h2 id="statUser">—</h2>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-section">
+      <div class="table-header">
+        <h4>All Users</h4>
+        <button class="btn-add" onclick="openModal()">＋ Add User</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="userTable">
+          <tr><td colspan="6" class="empty"><div class="spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════ MODAL ════════════════ -->
+<div class="overlay" id="overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h3 id="modalTitle">Add New User</h3>
+
+    <div class="form-group">
+      <label>Username</label>
+      <input id="f-username" placeholder="e.g. john_doe">
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input id="f-email" type="email" placeholder="e.g. john@example.com">
+    </div>
+    <div class="form-group">
+      <label id="pwLabel">Password</label>
+      <input id="f-password" type="password" placeholder="Min 6 characters">
+    </div>
+    <div class="form-group">
+      <label>Role</label>
+      <select id="f-role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" id="saveBtn" onclick="saveUser()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════ SCRIPT ════════════════ -->
+<script>
+const API   = "http://localhost:5000";
+const token = localStorage.getItem("token");
+
+// ── Auth guard ──────────────────────────────────────────────────────────────
+if (!token) {
+  alert("Chưa đăng nhập!");
+  window.location.href = "index.html";
+}
+
+function parseJwt(t) {
+  try { return JSON.parse(atob(t.split('.')[1])); } catch { return {}; }
+}
+
+const me = parseJwt(token);
+document.getElementById("welcomeMsg").textContent =
+  "👋 Xin chào, " + (me.username || me.email);
+
+// Check admin role
+if (me.role !== "admin") {
+  alert("⛔ Chỉ admin mới truy cập được trang này!");
+  window.location.href = "dashboard.html";
+}
+
+// ── State ───────────────────────────────────────────────────────────────────
+let editingId   = null;
+let searchTimer = null;
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+function showToast(msg, type = "success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show " + type;
+  setTimeout(() => { t.className = "toast"; }, 3000);
+}
+
+// ── API helper ──────────────────────────────────────────────────────────────
+async function apiFetch(url, options = {}) {
+  const res = await fetch(API + url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token,
+      ...(options.headers || {}),
+    },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Request failed");
+  return data;
+}
+
+// ── Load Users ──────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const search     = document.getElementById("searchInput").value.trim();
+  const roleFilter = document.getElementById("roleFilter").value;
+
+  let qs = "";
+  if (search)     qs += "?search=" + encodeURIComponent(search);
+  if (roleFilter) qs += (qs ? "&" : "?") + "roleFilter=" + roleFilter;
+
+  const tbody = document.getElementById("userTable");
+  tbody.innerHTML = `<tr><td colspan="6" class="empty"><div class="spinner"></div></td></tr>`;
+
+  try {
+    const users = await apiFetch("/users" + qs);
+
+    let adminCount = 0;
+    let rows = "";
+
+    users.forEach((u, i) => {
+      if (u.role === "admin") adminCount++;
+      const date = new Date(u.createdAt).toLocaleDateString("vi-VN");
+      rows += `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${u.username}</strong></td>
+          <td>${u.email}</td>
+          <td><span class="badge ${u.role}">${u.role}</span></td>
+          <td>${date}</td>
+          <td>
+            <button class="btn-edit"   onclick='openModal(${JSON.stringify(u)})'>✏️ Edit</button>
+            <button class="btn-delete" onclick="deleteUser('${u._id}', '${u.username}')">🗑 Delete</button>
+          </td>
+        </tr>`;
+    });
+
+    tbody.innerHTML = rows || `<tr><td colspan="6" class="empty">No users found</td></tr>`;
+
+    document.getElementById("statTotal").textContent = users.length;
+    document.getElementById("statAdmin").textContent = adminCount;
+    document.getElementById("statUser").textContent  = users.length - adminCount;
+
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">❌ ${err.message}</td></tr>`;
+    showToast(err.message, "error");
+  }
+}
+
+// ── Debounce search ─────────────────────────────────────────────────────────
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadUsers, 400);
+}
+
+// ── Modal ───────────────────────────────────────────────────────────────────
+function openModal(user = null) {
+  editingId = user ? user._id : null;
+
+  document.getElementById("modalTitle").textContent  = user ? "Edit User" : "Add New User";
+  document.getElementById("f-username").value        = user ? user.username : "";
+  document.getElementById("f-email").value           = user ? user.email    : "";
+  document.getElementById("f-password").value        = "";
+  document.getElementById("f-role").value            = user ? user.role     : "user";
+  document.getElementById("pwLabel").textContent     = user ? "New Password (leave blank to keep)" : "Password";
+  document.getElementById("saveBtn").textContent     = user ? "Update" : "Save";
+
+  document.getElementById("overlay").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("overlay").classList.remove("show");
+  editingId = null;
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById("overlay")) closeModal();
+}
+
+// ── Save (create / update) ──────────────────────────────────────────────────
+async function saveUser() {
+  const username = document.getElementById("f-username").value.trim();
+  const email    = document.getElementById("f-email").value.trim();
+  const password = document.getElementById("f-password").value.trim();
+  const role     = document.getElementById("f-role").value;
+
+  if (!username || !email) {
+    showToast("Username và Email không được để trống", "error");
+    return;
+  }
+
+  if (!editingId && !password) {
+    showToast("Password không được để trống khi tạo mới", "error");
+    return;
+  }
+
+  const body = { username, email, role };
+  if (password) body.password = password;
+
+  const btn = document.getElementById("saveBtn");
+  btn.textContent = "Saving…";
+  btn.disabled    = true;
+
+  try {
+    if (editingId) {
+      await apiFetch("/users/" + editingId, { method: "PUT", body: JSON.stringify(body) });
+      showToast("✅ User updated successfully");
+    } else {
+      await apiFetch("/users", { method: "POST", body: JSON.stringify(body) });
+      showToast("✅ User created successfully");
+    }
+    closeModal();
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    btn.textContent = editingId ? "Update" : "Save";
+    btn.disabled    = false;
+  }
+}
+
+// ── Delete ──────────────────────────────────────────────────────────────────
+async function deleteUser(id, username) {
+  if (!confirm(`Bạn có chắc muốn xóa "${username}"?`)) return;
+  try {
+    await apiFetch("/users/" + id, { method: "DELETE" });
+    showToast("🗑 User deleted");
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+// ── Logout ───────────────────────────────────────────────────────────────────
+function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "index.html";
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+loadUsers();
+</script>
+
+</body>
+</html>
