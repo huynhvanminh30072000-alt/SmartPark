@@ -51,13 +51,35 @@
     <main class="flex-1 flex flex-col max-h-screen overflow-y-auto">
         <header class="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 px-8 flex items-center justify-between">
             <div id="section-title" class="text-xl font-bold text-slate-800">Quản lý xe ra vào</div>
-            <div class="flex items-center gap-4">
-                <div class="text-right">
-                    <p class="text-sm font-bold text-slate-800" id="admin-name">Admin Nhóm 6</p>
-                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest" id="admin-role">Quản trị viên</p>
+            <div class="flex items-center gap-6">
+                <!-- Notifications -->
+                <div class="relative">
+                    <button onclick="toggleNotifications()" class="relative w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all">
+                        <i class="fa-solid fa-bell"></i>
+                        <span id="notif-badge" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full hidden border-2 border-white shadow-sm">0</span>
+                    </button>
+                    <!-- Dropdown -->
+                    <div id="notif-dropdown" class="absolute top-12 right-0 w-80 bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden transform opacity-0 scale-95 pointer-events-none transition-all z-50">
+                        <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                            <h3 class="font-bold text-slate-800">Thông báo</h3>
+                            <button onclick="markAllNotificationsAsRead()" class="text-xs text-brand-600 font-bold hover:underline">Đánh dấu đã đọc</button>
+                        </div>
+                        <div id="notif-list" class="max-h-96 overflow-y-auto p-2">
+                            <div class="p-4 text-center text-slate-400 text-sm">Chưa có thông báo nào</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="w-12 h-12 rounded-2xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 shadow-sm">
-                    <i class="fa-solid fa-user-shield text-xl"></i>
+
+                <div class="h-8 w-px bg-slate-200"></div>
+
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-slate-800" id="admin-name">Admin Nhóm 6</p>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest" id="admin-role">Quản trị viên</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-2xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 shadow-sm">
+                        <i class="fa-solid fa-user-shield text-xl"></i>
+                    </div>
                 </div>
             </div>
         </header>
@@ -420,8 +442,102 @@
                 document.getElementById('admin-name').innerText = currentUser.username;
                 document.getElementById('admin-role').innerText = getRoleDisplay(currentUser.role);
                 buildSidebar(currentUser.role);
+                
+                // Load notifications sau khi có user info
+                loadNotifications();
+                setInterval(loadNotifications, 30000); // Polling mỗi 30s
             } else {
                 logout();
+            }
+        }
+
+        // ===== NOTIFICATION FUNCTIONS =====
+        let isNotifOpen = false;
+        
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notif-dropdown');
+            isNotifOpen = !isNotifOpen;
+            if (isNotifOpen) {
+                dropdown.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+                dropdown.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
+            } else {
+                dropdown.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                dropdown.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
+            }
+        }
+
+        // Close dropdown when click outside
+        document.addEventListener('click', (e) => {
+            if (isNotifOpen && !e.target.closest('#notif-dropdown') && !e.target.closest('button[onclick="toggleNotifications()"]')) {
+                toggleNotifications();
+            }
+        });
+
+        async function loadNotifications() {
+            try {
+                const res = await fetch('/api/notifications', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (!res.ok) return;
+                const notifs = await res.json();
+                
+                const unreadCount = notifs.filter(n => !n.isRead).length;
+                const badge = document.getElementById('notif-badge');
+                
+                if (unreadCount > 0) {
+                    badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+
+                const list = document.getElementById('notif-list');
+                if (notifs.length === 0) {
+                    list.innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Chưa có thông báo nào</div>';
+                    return;
+                }
+
+                const icons = {
+                    info: 'fa-circle-info text-blue-500',
+                    success: 'fa-circle-check text-emerald-500',
+                    warning: 'fa-triangle-exclamation text-amber-500',
+                    error: 'fa-circle-xmark text-red-500'
+                };
+
+                list.innerHTML = notifs.map(n => `
+                    <div class="p-3 mb-1 rounded-xl flex gap-3 transition-colors ${n.isRead ? 'bg-transparent' : 'bg-brand-50 hover:bg-brand-100'}" onclick="markNotificationAsRead('${n._id}')">
+                        <div class="mt-1 shrink-0"><i class="fa-solid ${icons[n.type] || icons.info}"></i></div>
+                        <div>
+                            <h4 class="text-sm font-bold ${n.isRead ? 'text-slate-600' : 'text-slate-800'}">${n.title}</h4>
+                            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">${n.message}</p>
+                            <p class="text-[10px] text-slate-400 mt-1">${new Date(n.createdAt).toLocaleString('vi-VN')}</p>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error("Lỗi load thông báo:", error);
+            }
+        }
+
+        async function markNotificationAsRead(id) {
+            try {
+                await fetch(`/api/notifications/${id}/read`, { 
+                    method: 'PUT', 
+                    headers: { 'Authorization': 'Bearer ' + token } 
+                });
+                loadNotifications();
+            } catch (error) {
+                console.error("Lỗi mark as read:", error);
+            }
+        }
+
+        async function markAllNotificationsAsRead() {
+            try {
+                await fetch('/api/notifications/read-all', { 
+                    method: 'PUT', 
+                    headers: { 'Authorization': 'Bearer ' + token } 
+                });
+                loadNotifications();
+            } catch (error) {
+                console.error("Lỗi mark all as read:", error);
             }
         }
 
@@ -440,7 +556,6 @@
 
             if (role === 'admin') {
                 menuItems = [
-                    { id: 'parking-management', icon: 'fa-warehouse', text: 'Quản lý bãi xe' },
                     { id: 'stats', icon: 'fa-chart-pie', text: 'Thống kê doanh thu' },
                     { id: 'accounts', icon: 'fa-user-gear', text: 'Quản lý tài khoản' }
                 ];
@@ -727,7 +842,7 @@
         }
 
         // CUSTOMER PARKING FUNCTIONS
-        async function loadParkingLotsForBooking() {
+        async function loadParkingLotsForBooking(preserveLotId) {
             try {
                 const res = await fetch('/api/parking/search', { headers: { 'Authorization': 'Bearer ' + token } });
                 const lots = await res.json();
@@ -735,6 +850,11 @@
                 const select = document.getElementById('booking-parking-lot');
                 select.innerHTML = '<option value="">Chọn bãi đỗ...</option>' +
                     lots.map(l => `<option value="${l._id}" data-available="${l.availableSpots}" data-price="${l.pricePerHour}">${l.name} - ${l.address}</option>`).join('');
+
+                // Khôi phục lại bãi đang chọn (nếu có)
+                if (preserveLotId) {
+                    select.value = preserveLotId;
+                }
             } catch (error) {
                 console.error('Error loading parking lots:', error);
             }
@@ -824,13 +944,28 @@
                 });
 
                 if (res.ok) {
-                    alert('Đặt chỗ thành công!');
+                    showToast('Đặt chỗ thành công! Số chỗ trống đã được cập nhật.', 'success');
+
+                    // Reload lại dropdown, giữ lại bãi đang chọn để cập nhật data-available
+                    await loadParkingLotsForBooking(parkingLotId);
+
+                    // Cập nhật số chỗ trống hiển thị từ data-available mới nhất
+                    const select = document.getElementById('booking-parking-lot');
+                    if (select.value === parkingLotId) {
+                        const selectedOpt = select.options[select.selectedIndex];
+                        const freshAvailable = selectedOpt?.getAttribute('data-available');
+                        if (freshAvailable !== null && freshAvailable !== undefined) {
+                            document.getElementById('available-spots').textContent = freshAvailable;
+                        }
+                    }
+
+                    // Chuyển sang trang thanh toán
                     showSection('payments');
                     showPaymentTab('pending');
                     await loadPayments();
                 } else {
                     const error = await res.json();
-                    alert('Lỗi: ' + (error.message || 'Không thể đặt chỗ'));
+                    showToast('Lỗi: ' + (error.message || 'Không thể đặt chỗ'), 'error');
                 }
             } catch (error) {
                 console.error('Error submitting booking:', error);
@@ -943,9 +1078,14 @@
                             <p class="text-sm text-slate-500">${b.spotCount} chỗ</p>
                         </div>
                     </div>
-                    <button onclick="payBooking('${b._id}')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">
-                        <i class="fa-solid fa-credit-card mr-2"></i>Thanh toán ngay
-                    </button>
+                    <div class="flex gap-3">
+                        <button onclick="payBooking('${b._id}')" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">
+                            <i class="fa-solid fa-credit-card mr-2"></i>Thanh toán ngay
+                        </button>
+                        <button onclick="cancelBooking('${b._id}')" class="flex-none bg-red-50 hover:bg-red-100 text-red-600 font-bold py-3 px-4 rounded-xl transition-all border border-red-200">
+                            <i class="fa-solid fa-xmark mr-1"></i>Hủy
+                        </button>
+                    </div>
                 </div>
             `);
 
@@ -1172,6 +1312,28 @@
             currentBookingId = null;
             currentServiceId = null;
             isServicePayment = false;
+        }
+
+        // HỦY ĐẶT CHỖ - hoàn trả slot về bãi
+        async function cancelBooking(bookingId) {
+            if (!confirm('Bạn có chắc muốn hủy đặt chỗ này không?\nSlot sẽ được hoàn trả về bãi.')) return;
+
+            try {
+                const res = await fetch(`/api/bookings/cancel/${bookingId}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (res.ok) {
+                    showToast('Hủy đặt chỗ thành công! Slot đã được hoàn trả về bãi.', 'success');
+                    await loadPayments();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showToast('Hủy thất bại: ' + (err.message || 'Lỗi không xác định'), 'error');
+                }
+            } catch (error) {
+                showToast('Lỗi kết nối khi hủy đặt chỗ', 'error');
+            }
         }
 
         // ĐÓNG MODAL QUẢN LÝ BÃI XE

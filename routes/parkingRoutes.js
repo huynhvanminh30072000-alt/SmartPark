@@ -23,8 +23,8 @@ router.get("/search", async (req, res) => {
 // [UC 3.11] THÊM BÃI XE (Chỉ Admin/Chủ bãi)
 router.post("/", auth, async (req, res) => {
   try {
-    if (!["admin", "owner"].includes(req.user.role)) {
-      return res.status(403).json({ message: "Không có quyền" });
+    if (req.user.role !== "owner") {
+      return res.status(403).json({ message: "Chỉ chủ bãi mới có quyền thêm bãi xe" });
     }
     const newLot = new ParkingLot({ ...req.body, ownerId: req.user.id });
     await newLot.save();
@@ -37,8 +37,8 @@ router.post("/", auth, async (req, res) => {
 // [UC 3.11] SỬA BÃI XE
 router.put("/:id", auth, async (req, res) => {
   try {
-    if (!["admin", "owner"].includes(req.user.role)) {
-      return res.status(403).json({ message: "Không có quyền" });
+    if (req.user.role !== "owner") {
+      return res.status(403).json({ message: "Chỉ chủ bãi mới có quyền sửa bãi xe" });
     }
 
     const lot = await ParkingLot.findById(req.params.id);
@@ -46,11 +46,13 @@ router.put("/:id", auth, async (req, res) => {
 
     const { name, address, totalSpots, pricePerHour } = req.body;
 
-    // Điều chỉnh availableSpots theo delta totalSpots
+    // Giữ nguyên số chỗ đang được đặt khi sửa totalSpots
     if (totalSpots !== undefined) {
-      const delta = Number(totalSpots) - lot.totalSpots;
-      lot.availableSpots = Math.max(0, lot.availableSpots + delta);
-      lot.totalSpots = Number(totalSpots);
+      const newTotal = Number(totalSpots);
+      const bookedSpots = lot.totalSpots - lot.availableSpots; // chỗ đang có người đặt
+      lot.totalSpots = newTotal;
+      // availableSpots = tổng mới - chỗ đang đặt, không âm và không vượt quá tổng mới
+      lot.availableSpots = Math.min(newTotal, Math.max(0, newTotal - bookedSpots));
     }
     if (name !== undefined)         lot.name = name;
     if (address !== undefined)      lot.address = address;
@@ -66,8 +68,8 @@ router.put("/:id", auth, async (req, res) => {
 // [UC 3.11] CẬP NHẬT SLOTS (PATCH)
 router.patch("/:id", auth, async (req, res) => {
   try {
-    if (!["admin", "owner"].includes(req.user.role)) {
-      return res.status(403).json({ message: "Không có quyền" });
+    if (req.user.role !== "owner") {
+      return res.status(403).json({ message: "Chỉ chủ bãi mới có quyền thay đổi số slot" });
     }
     
     const { addSpots, removeSpots } = req.body;
@@ -98,8 +100,8 @@ router.patch("/:id", auth, async (req, res) => {
 // [UC 3.11] XÓA BÃI XE
 router.delete("/:id", auth, async (req, res) => {
   try {
-    if (!["admin", "owner"].includes(req.user.role)) {
-      return res.status(403).json({ message: "Không có quyền" });
+    if (req.user.role !== "owner") {
+      return res.status(403).json({ message: "Chỉ chủ bãi mới có quyền xóa bãi xe" });
     }
     await ParkingLot.findByIdAndDelete(req.params.id);
     res.json({ message: "Đã xóa bãi xe" });

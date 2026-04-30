@@ -17,6 +17,7 @@ const serviceRoutes = require("./routes/serviceRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const parkingRoutes = require("./routes/parkingRoutes");
 const reportRoutes = require("./routes/reportRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 
 // ── Middleware ──────────────────────────────────────────────────────────────
 app.use(cors());
@@ -27,6 +28,7 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/parking", parkingRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // Phục vụ các file giao diện tĩnh (HTML, CSS, JS) trong thư mục public
 app.use(express.static(path.join(__dirname, "public")));

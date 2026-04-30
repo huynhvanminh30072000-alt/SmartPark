@@ -3,6 +3,7 @@ const router = express.Router();
 const Report = require("../models/Report");
 const auth = require("../middleware/auth");
 const role = require("../middleware/role");
+const { notifyRoles, notifyUser } = require("../utils/notify");
 
 // 1. Tạo báo cáo mới (3 loại: hư hại xe, mất xe, vấn đề slot/bãi, đền bù)
 router.post("/", async (req, res) => {
@@ -43,6 +44,10 @@ router.post("/", async (req, res) => {
     });
 
     await newReport.save();
+
+    // Sinh thông báo cho Admin & Owner
+    await notifyRoles(["admin", "owner"], "Báo cáo sự cố mới", `Có báo cáo mới: ${title}`, "warning");
+
     res.status(201).json({ message: "Báo cáo sự cố đã được gửi thành công!", report: newReport });
   } catch (err) {
     console.error('REPORT SAVE ERROR', err);
@@ -65,6 +70,12 @@ router.put("/:id", auth, role("admin"), async (req, res) => {
   try {
     const { status } = req.body;
     const report = await Report.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    
+    // Sinh thông báo cho người gửi (nếu có)
+    if (report && report.createdBy) {
+      await notifyUser(report.createdBy, "Cập nhật báo cáo", `Báo cáo "${report.title}" của bạn đã được cập nhật thành: ${status}.`, "info");
+    }
+
     res.json({ message: "Đã cập nhật trạng thái sự cố", report });
   } catch (err) {
     res.status(500).json({ message: "Lỗi cập nhật" });

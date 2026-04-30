@@ -3,6 +3,7 @@ const router = express.Router();
 const Booking = require("../models/Booking");
 const ParkingLot = require("../models/ParkingLot");
 const auth = require("../middleware/auth");
+const { notifyUser, notifyRoles } = require("../utils/notify");
 
 async function createBooking(req, res) {
   try {
@@ -35,6 +36,13 @@ async function createBooking(req, res) {
     });
 
     await newBooking.save();
+
+    // Sinh thông báo
+    await notifyUser(req.user.id, "Đặt chỗ thành công", `Bạn đã đặt ${spotCount} chỗ tại ${lot.name}.`, "success");
+    if (lot.ownerId) {
+      await notifyUser(lot.ownerId, "Đặt chỗ mới", `Có khách hàng vừa đặt ${spotCount} chỗ tại bãi ${lot.name}.`, "info");
+    }
+
     res.status(201).json({ message: "Đặt chỗ thành công", booking: newBooking });
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -65,7 +73,54 @@ router.post("/pay/:id", auth, async (req, res) => {
     booking.status = 'Đã hoàn thành';
     await booking.save();
 
+    // Sinh thông báo
+    const lot = await ParkingLot.findById(booking.parkingLotId);
+    await notifyUser(booking.userId, "Thanh toán thành công", `Bạn đã thanh toán thành công hóa đơn đặt chỗ tại ${lot?.name || 'bãi xe'}.`, "success");
+    if (lot && lot.ownerId) {
+      await notifyUser(lot.ownerId, "Thanh toán hóa đơn", `Một hóa đơn tại bãi ${lot.name} vừa được thanh toán (${booking.totalAmount}đ).`, "success");
+    }
+
     res.json({ message: "Thanh toán thành công", booking });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// [UC 3.3] HỦY ĐẶT CHỖ - hoàn trả slot về bãi
+router.put("/cancel/:id", auth, async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: "Không tìm thấy booking" });
+
+    // Chỉ customer chủ booking hoặc admin/owner mới được hủy
+    if (req.user.role === 'customer' && booking.userId.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Không có quyền hủy booking này" });
+    }
+
+    if (booking.status === 'Đã hủy') {
+      return res.status(400).json({ message: "Booking đã được hủy trước đó" });
+    }
+    if (booking.paymentStatus === 'Đã thanh toán') {
+      return res.status(400).json({ message: "Không thể hủy booking đã thanh toán" });
+    }
+
+    booking.status = 'Đã hủy';
+    await booking.save();
+
+    // Hoàn trả slot về bãi
+    const lot = await ParkingLot.findById(booking.parkingLotId);
+    if (lot) {
+      lot.availableSpots = Math.min(lot.totalSpots, lot.availableSpots + booking.spotCount);
+      await lot.save();
+      
+      // Sinh thông báo
+      await notifyUser(booking.userId, "Hủy đặt chỗ", `Bạn đã hủy đặt chỗ tại ${lot.name}.`, "warning");
+      if (lot.ownerId) {
+        await notifyUser(lot.ownerId, "Khách hủy đặt chỗ", `Khách hàng đã hủy đặt ${booking.spotCount} chỗ tại bãi ${lot.name}.`, "warning");
+      }
+    }
+
+    res.json({ message: "Hủy đặt chỗ thành công", booking });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
