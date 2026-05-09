@@ -41,132 +41,64 @@
                 <h1 class="text-5xl md:text-7xl font-extrabold mb-6">Bãi Đỗ Xe <span class="text-blue-400">Thông Minh</span></h1>
                 <p class="text-xl text-gray-300 mb-10">Giải pháp tìm kiếm và đặt chỗ tự động 100%. Tiết kiệm thời gian, an tâm di chuyển.</p>
             </div>
-            <div class="md:w-1/2 w-full max-w-md bg-white/10 backdrop-blur-md border border-white/20 p-8 rounded-3xl shadow-2xl">
-                <h3 class="text-2xl font-bold text-white mb-6">Đặt chỗ nhanh</h3>
-                <form id="bookingForm" class="space-y-5">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-200 mb-2">Vị trí bãi đỗ</label>
-                        <select id="location" class="w-full px-4 py-3 rounded-xl bg-white outline-none font-medium">
-                            <option value="">Chọn bãi đỗ</option>
-                        </select>
+            <div class="md:w-1/2 w-full max-w-lg bg-white/10 backdrop-blur-md border border-white/20 p-8 rounded-3xl shadow-2xl">
+                <h3 class="text-2xl font-bold text-white mb-2">Tìm kiếm bãi đỗ</h3>
+                <p class="text-white/60 text-sm mb-5">Tìm theo tên, địa chỉ hoặc lọc theo mức giá</p>
+                <!-- Bộ lọc -->
+                <div class="space-y-3 mb-3">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="searchName" type="text" placeholder="Tên bãi xe..."
+                               oninput="debounceSearch()"
+                               class="w-full pl-9 pr-4 py-3 rounded-xl bg-white outline-none text-gray-800 text-sm">
                     </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <input type="time" id="entryTime" class="px-4 py-3 rounded-xl bg-white outline-none">
-                        <input type="time" id="exitTime" class="px-4 py-3 rounded-xl bg-white outline-none">
+                    <div class="relative">
+                        <i class="fa-solid fa-location-dot absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="searchAddress" type="text" placeholder="Địa chỉ..."
+                               oninput="debounceSearch()"
+                               class="w-full pl-9 pr-4 py-3 rounded-xl bg-white outline-none text-gray-800 text-sm">
                     </div>
-                    <button type="button" onclick="handleBooking()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-xl transition-all shadow-lg">
-                        Xác nhận đặt chỗ
+                    <div class="relative">
+                        <i class="fa-solid fa-tag absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="searchPrice" type="number" min="0" placeholder="Giá tối đa (VNĐ/h)"
+                               oninput="debounceSearch()"
+                               class="w-full pl-9 pr-4 py-3 rounded-xl bg-white outline-none text-gray-800 text-sm">
+                    </div>
+                </div>
+                <!-- Actions -->
+                <div class="flex items-center justify-between mb-4">
+                    <p id="search-count" class="text-xs text-white/50"></p>
+                    <button onclick="clearSearch()" class="text-xs text-white/50 hover:text-red-300 font-semibold transition-all flex items-center gap-1">
+                        <i class="fa-solid fa-xmark"></i> Xóa bộ lọc
                     </button>
-                </form>
+                </div>
+                <!-- Kết quả -->
+                <div id="searchResults" class="max-h-52 overflow-y-auto space-y-2"></div>
             </div>
         </div>
     </header>
 
-    <section class="py-20 bg-slate-100">
+    <section class="py-16 bg-slate-100">
         <div class="max-w-7xl mx-auto px-6">
-            <div class="mb-16 flex flex-col lg:flex-row gap-8 items-start">
-                <div class="lg:w-2/3">
-                    <div class="flex items-center justify-between gap-4 mb-8">
-                        <div>
-                            <h2 class="text-4xl font-bold text-gray-900 mb-2">Dịch vụ hỗ trợ</h2>
-                            <p class="text-gray-600">Khách hàng có thể xem và đăng ký dịch vụ hỗ trợ khi đã đăng nhập.</p>
-                        </div>
-                        <button onclick="window.location.href='/login.html'" class="text-brand-600 font-semibold hover:text-brand-700">Đăng nhập để đăng ký</button>
-                    </div>
-                    <div id="serviceCards" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
-                </div>
-                <div class="lg:w-1/3 bg-white rounded-3xl p-8 shadow-lg">
-                    <h3 class="text-2xl font-bold mb-4">Tìm bãi đỗ</h3>
-                    <div class="space-y-4">
-                        <input id="searchAddress" type="text" placeholder="Tìm theo địa chỉ" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none">
-                        <input id="searchPrice" type="number" placeholder="Giá tối đa (VNĐ/h)" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none">
-                        <button type="button" onclick="searchLots()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all">Tìm kiếm</button>
-                    </div>
-                    <div id="searchResults" class="mt-6"></div>
-                </div>
+            <div class="mb-8">
+                <h2 class="text-4xl font-bold text-gray-900 mb-2">Dịch vụ hỗ trợ</h2>
+                <p class="text-gray-600">Đăng nhập để đăng ký dịch vụ hỗ trợ từ SmartPark.</p>
             </div>
+            <div id="serviceCards" class="flex flex-row gap-6 overflow-x-auto pb-2"></div>
         </div>
     </section>
 
-    <section class="py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="text-center mb-16">
-                <h2 class="text-4xl font-bold text-gray-900 mb-4">Báo cáo sự cố</h2>
-                <p class="text-xl text-gray-600">Gặp vấn đề với bãi đỗ? Hãy báo cáo để chúng tôi khắc phục nhanh chóng.</p>
-            </div>
-            <div class="max-w-2xl mx-auto bg-gray-50 p-8 rounded-3xl shadow-lg">
-                <form id="reportForm" class="space-y-6">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Tiêu đề sự cố</label>
-                        <input type="text" id="reportTitle" required placeholder="Ví dụ: Bãi đỗ bị tắc, đèn không sáng..." 
-                            class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Mô tả chi tiết</label>
-                        <textarea id="reportDescription" required rows="4" placeholder="Mô tả chi tiết về sự cố bạn gặp phải..." 
-                            class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all resize-none"></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Vị trí bãi đỗ</label>
-                        <select id="reportLocation" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
-                            <option value="Bãi đỗ Red Carpet">Bãi đỗ Red Carpet</option>
-                            <option value="Khu vực Fairmount">Khu vực Fairmount</option>
-                            <option value="Bãi xe Brick Lane">Bãi xe Brick Lane</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-xl transition-all shadow-lg">
-                        Gửi báo cáo
-                    </button>
-                </form>
-                <div id="reportMessage" class="mt-4 hidden text-sm text-center p-3 rounded-xl"></div>
-            </div>
-        </div>
-    </section>
+
 
     <script>
-        async function handleBooking() {
-            const data = {
-                parkingLotId: document.getElementById('location').value,
-                entryTime: document.getElementById('entryTime').value,
-                exitTime: document.getElementById('exitTime').value,
-                spotCount: 1
-            };
-            if (!data.parkingLotId) return alert('Vui lòng chọn bãi đỗ');
-            if (!data.entryTime || !data.exitTime) return alert("Vui lòng nhập giờ vào/ra!");
 
-            const res = await fetch('/api/bookings', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            if (res.ok) {
-                alert("Đặt chỗ thành công! Hệ thống đã ghi nhận.");
-                document.getElementById('bookingForm').reset();
-            } else {
-                const err = await res.json();
-                alert(err.message || 'Đặt chỗ thất bại');
-            }
-        }
-
-        async function loadParkingLots() {
-            try {
-                const res = await fetch('/api/parking/search');
-                const lots = await res.json();
-                const select = document.getElementById('location');
-                select.innerHTML = '<option value="">Chọn bãi đỗ</option>' + lots.map(l => `
-                    <option value="${l._id}">${l.name} - ${l.address} (${l.pricePerHour.toLocaleString()}đ/h)</option>
-                `).join('');
-            } catch (error) {
-                console.error(error);
-            }
-        }
 
         async function loadServices() {
             try {
                 const res = await fetch('/api/services');
                 const services = await res.json();
                 document.getElementById('serviceCards').innerHTML = services.map(s => `
-                    <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm">
+                    <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm flex-shrink-0 min-w-[240px] flex-1">
                         <h4 class="font-bold text-lg mb-2">${s.name}</h4>
                         <p class="text-sm text-gray-500 mb-4">${s.description}</p>
                         <div class="flex items-center gap-3 mb-4">
@@ -200,66 +132,70 @@
             }
         }
 
+        let _searchTimer = null;
+
         async function searchLots() {
+            const name    = document.getElementById('searchName').value.trim();
             const address = document.getElementById('searchAddress').value.trim();
             const maxPrice = document.getElementById('searchPrice').value.trim();
-            const query = new URLSearchParams();
-            if (address) query.set('address', address);
-            if (maxPrice) query.set('maxPrice', maxPrice);
-            const res = await fetch('/api/parking/search?' + query.toString());
-            const lots = await res.json();
-            document.getElementById('searchResults').innerHTML = lots.length ? lots.map(l => `
-                <div class="bg-slate-50 p-5 rounded-3xl border border-gray-200 mb-4">
-                    <h4 class="font-semibold text-lg mb-2">${l.name}</h4>
-                    <p class="text-sm text-gray-500 mb-2">${l.address}</p>
-                    <p class="text-sm text-slate-700">Giá: ${l.pricePerHour.toLocaleString()}đ/h | Trống: ${l.availableSpots}</p>
-                </div>
-            `).join('') : '<p class="text-gray-500">Không tìm thấy bãi phù hợp.</p>';
-        }
+            const resultsEl = document.getElementById('searchResults');
+            const countEl   = document.getElementById('search-count');
 
-        document.getElementById('reportForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const messageBox = document.getElementById('reportMessage');
-            
-            const title = document.getElementById('reportTitle').value.trim();
-            const description = document.getElementById('reportDescription').value.trim();
-            const location = document.getElementById('reportLocation').value;
-
-            if (!title || !description) {
-                messageBox.textContent = 'Vui lòng điền đầy đủ thông tin!';
-                messageBox.className = 'mt-4 text-sm text-center p-3 rounded-xl bg-red-100 text-red-700 border border-red-200';
-                messageBox.classList.remove('hidden');
+            if (!name && !address && !maxPrice) {
+                resultsEl.innerHTML = '<p class="text-white/50 text-sm text-center py-4">Nhập tên, địa chỉ hoặc giá để tìm bãi...</p>';
+                countEl.textContent = '';
                 return;
             }
 
+            resultsEl.innerHTML = '<p class="text-white/60 text-sm text-center py-4">Đang tìm kiếm...</p>';
+            const query = new URLSearchParams();
+            if (name)     query.set('name', name);
+            if (address)  query.set('address', address);
+            if (maxPrice) query.set('maxPrice', maxPrice);
+
             try {
-                const res = await fetch('/api/reports', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ title, description, location })
-                });
-                const data = await res.json();
-                
-                if (res.ok) {
-                    messageBox.textContent = '✅ Báo cáo đã được gửi thành công! Chúng tôi sẽ xử lý sớm nhất.';
-                    messageBox.className = 'mt-4 text-sm text-center p-3 rounded-xl bg-green-100 text-green-700 border border-green-200';
-                    document.getElementById('reportForm').reset();
-                } else {
-                    messageBox.textContent = data.message || 'Gửi báo cáo thất bại!';
-                    messageBox.className = 'mt-4 text-sm text-center p-3 rounded-xl bg-red-100 text-red-700 border border-red-200';
-                }
-                messageBox.classList.remove('hidden');
-            } catch (error) {
-                console.error(error);
-                messageBox.textContent = 'Không thể kết nối đến server!';
-                messageBox.className = 'mt-4 text-sm text-center p-3 rounded-xl bg-red-100 text-red-700 border border-red-200';
-                messageBox.classList.remove('hidden');
+                const res = await fetch('/api/parking/search?' + query.toString());
+                const lots = await res.json();
+                countEl.textContent = lots.length ? `Tìm thấy ${lots.length} bãi` : '';
+                resultsEl.innerHTML = lots.length ? lots.map(l => {
+                    const pct = l.totalSpots ? Math.round((l.availableSpots / l.totalSpots) * 100) : 0;
+                    const statusColor = l.availableSpots === 0 ? 'text-red-300' : pct < 30 ? 'text-amber-300' : 'text-green-300';
+                    return `
+                        <div class="bg-white/15 backdrop-blur-sm p-4 rounded-xl border border-white/20 hover:bg-white/20 transition-all">
+                            <div class="flex items-start justify-between gap-2 mb-1">
+                                <h4 class="font-bold text-white text-sm">${l.name}</h4>
+                                <span class="shrink-0 text-xs font-bold ${statusColor}">
+                                    ${l.availableSpots === 0 ? 'Hết chỗ' : `${l.availableSpots}/${l.totalSpots} trống`}
+                                </span>
+                            </div>
+                            <p class="text-white/60 text-xs mb-2"><i class="fa-solid fa-location-dot mr-1"></i>${l.address}</p>
+                            <p class="text-white/80 text-xs font-semibold">${l.pricePerHour.toLocaleString()}đ/h</p>
+                        </div>`;
+                }).join('') : '<p class="text-white/50 text-sm text-center py-4">Không tìm thấy bãi phù hợp.</p>';
+            } catch {
+                countEl.textContent = '';
+                resultsEl.innerHTML = '<p class="text-red-300 text-sm text-center py-4">Lỗi kết nối, thử lại sau.</p>';
             }
-        });
+        }
+
+        function debounceSearch() {
+            clearTimeout(_searchTimer);
+            _searchTimer = setTimeout(searchLots, 300);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchName').value = '';
+            document.getElementById('searchAddress').value = '';
+            document.getElementById('searchPrice').value = '';
+            document.getElementById('search-count').textContent = '';
+            document.getElementById('searchResults').innerHTML = '<p class="text-white/50 text-sm text-center py-4">Nhập tên, địa chỉ hoặc giá để tìm bãi...</p>';
+        }
+
+
 
         window.addEventListener('load', () => {
             loadServices();
-            loadParkingLots();
+            document.getElementById('searchResults').innerHTML = '<p class="text-white/50 text-sm text-center py-4">Nhập tên, địa chỉ hoặc giá để tìm bãi...</p>';
         });
     </script>
 </body>
